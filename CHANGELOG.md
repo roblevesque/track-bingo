@@ -3,6 +3,13 @@
 The longer story behind each change. Commit messages stay short; the detail lives here.
 Newest first. Earlier history is in `git log` and in PLAN.md.
 
+## 2026-11-28
+
+Ad-hoc changes 
+
+### Changed
+- Default card count to 50 (was 30)
+
 ## 2026-11-25
 
 Changes from the notes taken at the first real game night.
