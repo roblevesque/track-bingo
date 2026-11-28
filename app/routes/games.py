@@ -34,7 +34,7 @@ router = APIRouter(prefix="/games")
 
 DEFAULT_GRID = 5
 MIN_GRID, MAX_GRID = 3, 9
-DEFAULT_TICKETS = 30
+DEFAULT_TICKETS = 50
 MAX_TICKETS = 500
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I to avoid mix-ups when typing
 
