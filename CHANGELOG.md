@@ -3,6 +3,14 @@
 The longer story behind each change. Commit messages stay short; the detail lives here.
 Newest first. Earlier history is in `git log` and in PLAN.md.
 
+
+## 2026-11-30
+
+Ad-hoc changes
+
+### Changed
+- Planner navbar link now defaults to listing plans
+
 ## 2026-11-28
 
 Ad-hoc changes 
