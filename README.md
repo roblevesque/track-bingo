@@ -111,6 +111,8 @@ Inspired by [asrashley/music-bingo](https://github.com/asrashley/music-bingo). S
   solid black so it shows on any printer.
 - **Users and permissions:** administrators add accounts (with a generated one-time password) and choose
   who can create games. Passwords are changed from the Account page.
+- **Storage overview (administrators):** how much space the app uses, overall and per game, and how much
+  of the disk is still free.
 - **Move a game between installs:** export a game, with its audio if you like, as one file and import it
   elsewhere. The cards stay identical, so printed ones still work.
 - **Run again:** re-run a finished game under a new join code, keeping the same cards so printed
@@ -444,6 +446,24 @@ The last active administrator can't be demoted or disabled, which keeps you from
 Anyone can change their own password from **Account** (their name in the header); that signs out their
 other browsers. There is no email, so a forgotten password is reset by an administrator.
 
+### Storage
+
+Administrators also see **Storage** in the menu. It only reports; nothing on it changes or deletes anything.
+
+- **Overall:** the total size of the data folder, split into song clips, the database, ticket logos and
+  other files, and how much of the disk is still free (with a warning under 1 GB).
+- **Song library:** how much audio there is, songs that aren't in any game, exact duplicate copies (merge
+  them from **Find duplicates**), songs whose audio file is missing, and leftover files in the clips
+  folder that no song uses.
+- **Games:** each game's songs and their audio size, biggest first. A song is stored once however many
+  games use it, so these sizes overlap; *Only this game* counts the songs no other game uses. Deleting a
+  game never deletes its songs.
+- **Technical details** (folded): the data folder's path, the size of each thing in it (an unexpected
+  item such as `bingo.db3.old` or a `before-restore-…` folder is listed by name), and row counts in the
+  database.
+
+Sizes count 1 KB as 1000 bytes, as disk makers do.
+
 ## Moving a game between installs
 
 Open a game and use **Export this game**. You get one `.musicbingo.zip` file holding the songs'
@@ -497,6 +517,7 @@ app/
     shapes.py        custom win shapes
     branding.py      card branding page, logo files, PDF preview
     users.py         user management and the Account page
+    storage.py       the administrators' Storage page
     transfer.py      game export and import
     run.py           host console and its actions
     play.py          joining, marking, claiming (player side)
@@ -513,6 +534,7 @@ app/
     playlist.py      play order
     series.py        runs of the same game
     permissions.py   account rules
+    storage.py       disk use, overall and per game (read-only)
     effects.py       the list of sound effects offered in the console
     remote.py        pairing codes, command checking, the phone's view of the game, clip position reports
     qr.py            QR code encoder (SVG) for the phone remote

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Storage &middot; {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Storage</h1>
+<p class="muted">How much space {{ app_name }} uses on the server. This page only looks: nothing here changes or deletes
+  anything.</p>
+
+<section class="card">
+  <h2>Overall</h2>
+  <p class="storage-total"><strong>{{ size(report.total_bytes) }}</strong> in total</p>
+  {% if report.total_bytes %}
+  <div class="storage-bar" role="img" aria-label="{% for p in report.parts %}{{ p.label }} {{ size(p.bytes) }}{% if not loop.last %}, {% endif %}{% endfor %}">
+    {% for p in report.parts %}{% if p.bytes %}<span class="part-{{ p.key }}" style="width: {{ '%.2f' % percent(p.bytes, report.total_bytes) }}%"></span>{% endif %}{% endfor %}
+  </div>
+  {% endif %}
+  <ul class="storage-legend parts">
+    {% for p in report.parts %}
+    <li><span class="swatch part-{{ p.key }}"></span><strong>{{ p.label }}</strong> {{ size(p.bytes) }}
+      <span class="muted">({{ '%.0f' % percent(p.bytes, report.total_bytes) }}%): {{ p.note }}</span></li>
+    {% endfor %}
+  </ul>
+  {% if report.disk_total %}
+  <h3>Disk space</h3>
+  <div class="storage-bar disk" role="img" aria-label="{{ size(report.disk_free) }} free of {{ size(report.disk_total) }}">
+    <span class="part-app" style="width: {{ '%.2f' % percent(report.total_bytes, report.disk_total) }}%"></span>
+    <span class="part-used" style="width: {{ '%.2f' % percent(report.disk_used - report.total_bytes, report.disk_total) }}%"></span>
+  </div>
+  <p><strong>{{ size(report.disk_free) }} free</strong> of {{ size(report.disk_total) }}
+    ({{ '%.0f' % percent(report.disk_free, report.disk_total) }}% free).
+    {% set share = percent(report.total_bytes, report.disk_total) %}
+    {{ app_name }} uses {{ 'less than 0.1' if share < 0.1 else '%.1f' % share }}% of the disk; the rest of the used
+    space belongs to other programs and files on the same disk.</p>
+  {% if report.disk_free < 1000000000 %}
+  <p class="flash error">Less than 1 GB is free. Uploads and backups may fail when the disk fills up.</p>
+  {% endif %}
+  <ul class="storage-legend">
+    <li><span class="swatch part-app"></span>{{ app_name }}</li>
+    <li><span class="swatch part-used"></span>Everything else</li>
+    <li><span class="swatch part-free"></span>Free</li>
+  </ul>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Song library</h2>
+  <p>{{ report.songs }} song{{ '' if report.songs == 1 else 's' }}, {{ size(report.audio_bytes) }} of audio
+    {%- if report.songs %} (about {{ size(report.audio_bytes / report.songs) }} each){% endif %}.
+    Each song's file is stored once, however many games use it.</p>
+  <ul class="storage-facts">
+    <li><strong>Not in any game:</strong> {{ report.unused_songs }} song{{ '' if report.unused_songs == 1 else 's' }}
+      ({{ size(report.unused_bytes) }}). They may still be wanted for future games or saved plans.</li>
+    <li><strong>Exact duplicates:</strong>
+      {% if report.duplicate_copies %}{{ report.duplicate_copies }} extra cop{{ 'y' if report.duplicate_copies == 1 else 'ies' }}
+      of songs already in the library ({{ size(report.duplicate_bytes) }}). <a href="/library/duplicates">Find duplicates</a>
+      can merge them.{% else %}none.{% endif %}</li>
+    {% if report.missing_files %}
+    <li class="storage-problem"><strong>Missing audio:</strong> {{ report.missing_files|length }}
+      song{{ '' if report.missing_files|length == 1 else 's' }} whose file isn't in the data folder, so
+      {{ 'it' if report.missing_files|length == 1 else 'they' }} can't play: {{ report.missing_files[:10]|join(', ') }}
+      {%- if report.missing_files|length > 10 %} and {{ report.missing_files|length - 10 }} more{% endif %}.
+      Upload {{ 'it' if report.missing_files|length == 1 else 'them' }} again, or restore a backup.</li>
+    {% endif %}
+    {% if report.stray_files %}
+    <li><strong>Leftover files:</strong> {{ report.stray_files }} file{{ '' if report.stray_files == 1 else 's' }}
+      in the clips folder that no song uses ({{ size(report.stray_bytes) }}). They're harmless, and a technical person
+      can delete them by hand after taking a backup.</li>
+    {% endif %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Games</h2>
+  {% if report.games %}
+  <p class="muted">Audio is the size of the songs in each game. Games often share songs, so these add up to more than
+    the library. <strong>Only this game</strong> counts the songs no other game uses. Deleting a game doesn't delete
+    its songs; they stay in the library.</p>
+  <div class="scroll">
+  <table class="storage-games">
+    <thead><tr><th>Game</th><th class="num">Songs</th><th class="num">Audio</th><th class="num">Only this game</th>
+      <th class="num hide-sm">Cards</th><th class="num hide-sm">Teams</th></tr></thead>
+    <tbody>
+    {% for g in report.games %}
+      <tr>
+        <td><a href="/games/{{ g.id }}">{{ g.name }}</a> <span class="tag">{{ g.status }}</span>
+          <br><span class="muted">by {{ g.owner }}</span>
+          {% if g.missing %}<br><span class="storage-problem">{{ g.missing }} song{{ '' if g.missing == 1 else 's' }} missing audio</span>{% endif %}</td>
+        <td class="num">{{ g.songs }}</td>
+        <td class="num">{{ size(g.audio_bytes) }}
+          <div class="storage-bar mini" aria-hidden="true"><span class="part-audio" style="width: {{ '%.2f' % percent(g.audio_bytes, report.games[0].audio_bytes) }}%"></span></div></td>
+        <td class="num">{{ size(g.own_bytes) }}<br><span class="muted">{{ g.own_songs }} song{{ '' if g.own_songs == 1 else 's' }}</span></td>
+        <td class="num hide-sm">{{ g.cards }}</td>
+        <td class="num hide-sm">{{ g.teams }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">No games yet.</p>
+  {% endif %}
+</section>
+
+<details class="card">
+  <summary><h2 class="inline-heading">Technical details</h2></summary>
+  <p>Data folder: <code>{{ report.data_dir }}</code>. Back it up with <code>python -m app.backup create</code>
+    (see the README).</p>
+  <div class="scroll">
+  <table class="plain-table">
+    <thead><tr><th>In the data folder</th><th class="num">Size</th></tr></thead>
+    <tbody>
+      <tr><td><code>clips/</code> song audio</td><td class="num">{{ size(report.parts[0].bytes) }}</td></tr>
+      <tr><td><code>bingo.db3</code> (with its <code>-wal</code> and <code>-shm</code> files)</td><td class="num">{{ size(report.parts[1].bytes) }}</td></tr>
+      <tr><td><code>branding/</code> ticket logos</td><td class="num">{{ size(report.parts[2].bytes) }}</td></tr>
+      <tr><td><code>secret_key</code></td><td class="num">{{ size(report.parts[3].bytes - report.other_items|sum(attribute=1)) }}</td></tr>
+      {% for name, bytes in report.other_items %}
+      <tr><td><code>{{ name }}</code> <span class="muted">(not made by the app as it runs; often an old copy or a
+        restore's set-aside folder)</span></td><td class="num">{{ size(bytes) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <table class="plain-table">
+    <thead><tr><th>Rows in the database</th><th class="num">Count</th></tr></thead>
+    <tbody>
+      {% for label, n in report.counts.items() %}<tr><td>{{ label }}</td><td class="num">{{ n }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">Sizes use 1 KB = 1000 bytes and 1 MB = 1000 KB, as disk makers do; some file managers count in
+    1024s and show slightly smaller numbers.</p>
+</details>
+{% endblock %}

@@ -6,6 +6,14 @@ Newest first. Earlier history is in `git log` and in PLAN.md.
 
 ## 2026-11-30
 
+### Added
+- **Storage** page for administrators (in the menu after Users). It shows the data folder's total size split into song
+  clips, database, ticket logos and other files, and the free disk space, with a warning under 1 GB. The song library
+  section counts songs in no game, exact duplicate copies, songs with a missing audio file, and leftover files in the
+  clips folder. The games table lists each game's songs, audio size and the part only that game uses, plus cards and
+  teams. A folded Technical details section gives the data folder path, each item's size (with unexpected items listed
+  by name) and database row counts. The page is read-only.
+
 Ad-hoc changes
 
 ### Changed

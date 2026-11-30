@@ -253,3 +253,6 @@ Low-tier additions: `Song.fun_fact`; `app/services/qr.py` (dependency-free QR en
 - [X] End the game automatically after the last clip (after the usual wait; Cancel or a last-song bingo keeps it open)
 - [ ] Resume reportedly disappeared after a last-round win: not reproduced in the code, waiting on details from the host
 - [ ] Volume control on the phone remote (only if evening out the volumes isn't enough)
+
+### Administration
+- [X] Storage overview for administrators: data folder breakdown, free disk space, library facts (unused songs, exact duplicates, missing and leftover files) and per-game audio with what only that game uses (`/storage`, `app/services/storage.py`)

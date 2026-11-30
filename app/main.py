@@ -16,7 +16,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.config import Settings, load_settings
 from app.db import init_db, make_engine
 from app.deps import LoginRequired, PasswordChangeRequired
-from app.routes import auth, branding, games, library, planner, plans, play, playlist_edit, remote, run, shapes, transfer, users
+from app.routes import auth, branding, games, library, planner, plans, play, playlist_edit, remote, run, shapes, storage, transfer, users
 from app.services.events import Hub
 from app.services.remote import AttemptLimiter
 from app.web import BASE_DIR, error_page, flash
@@ -132,6 +132,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(transfer.router)  # before games: /games/import must not be read as a game id
     app.include_router(games.router)
     app.include_router(users.router)
+    app.include_router(storage.router)
     app.include_router(branding.router)
     app.include_router(shapes.router)
     app.include_router(planner.router)
