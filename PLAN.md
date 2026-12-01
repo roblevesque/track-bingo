@@ -255,4 +255,5 @@ Low-tier additions: `Song.fun_fact`; `app/services/qr.py` (dependency-free QR en
 - [ ] Volume control on the phone remote (only if evening out the volumes isn't enough)
 
 ### Administration
+- [X] Deployment to a DigitalOcean droplet behind a Cloudflare Tunnel: `deploy/` (compose file, env template, setup, deploy/rollback, data copy, nightly and downloadable backups)
 - [X] Storage overview for administrators: data folder breakdown, free disk space, library facts (unused songs, exact duplicates, missing and leftover files) and per-game audio with what only that game uses (`/storage`, `app/services/storage.py`)

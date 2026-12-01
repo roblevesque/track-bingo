@@ -4,6 +4,20 @@ The longer story behind each change. Commit messages stay short; the detail live
 Newest first. Earlier history is in `git log` and in PLAN.md.
 
 
+## 2026-12-01
+
+### Added
+- `deploy/` for running on a DigitalOcean droplet behind a Cloudflare Tunnel. `compose.yaml` runs the app and
+  `cloudflared` on a private network, with no public ports (loopback only for checks) and visitor addresses trusted
+  only from `cloudflared`. `env.example` is the settings template, with game imports capped at 95 MB to fit
+  Cloudflare's 100 MB upload limit. `setup-droplet.sh` prepares Ubuntu: Docker, unattended upgrades, an SSH-only
+  firewall, swap, log limits, the `trackbingo` command and a nightly backup cron. `deploy.sh` sends a commit with
+  `git archive`, backs up, rebuilds and waits for the app (an older commit rolls back), and `remote-update.sh` is its
+  droplet-side half. `copy-data.sh` moves a local data folder over through a backup and restore. `backup.sh` makes
+  the nightly backups and optionally copies them with rclone. `fetch-backup.sh` downloads the newest one. README has
+  a new "Deploying to a DigitalOcean droplet" section.
+
+
 ## 2026-11-30
 
 ### Added
