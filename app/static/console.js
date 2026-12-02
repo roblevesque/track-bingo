@@ -533,6 +533,7 @@ if (root) {
 
     $("#btn-start").disabled = !draft;
     $("#btn-next").disabled = !active || remaining < 1;
+    $("#btn-next").textContent = state.songs_played === 0 ? "Start music" : "Next song"; // nothing has played yet
     $("#btn-replay").disabled = !state.current_song;
     $("#btn-skip").disabled = !active || remaining < 2;
     $("#btn-reshuffle").disabled = !active || remaining < 2;

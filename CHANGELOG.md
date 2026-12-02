@@ -9,6 +9,8 @@ Newest first. Earlier history is in `git log` and in PLAN.md.
 Notes from the second week of game nights.
 
 ### Changed
+- Until the first song has played, the console's and the phone remote's **Next song** button reads **Start music**
+  (it matters when *Start game also plays the first song* is unticked, so the game starts silently).
 - **Run again** is open to every account. Before, it needed *Can create games*, so a helper without that permission
   couldn't start next week's run of a finished game. Creating and importing new games still need the permission.
 

@@ -276,7 +276,8 @@ from the host's computer.
 ### Starting the game
 
 **Start game** also plays the first song by default. Untick *Start game also plays the first song* on the
-console (remembered in that browser) to start silently and press **Next song** yourself.
+console (remembered in that browser) to start silently and press **Start music** yourself when you're ready
+(until the first song plays, the **Next song** button on the console and the phone remote says *Start music*).
 
 ### Automatic next song and fades
 

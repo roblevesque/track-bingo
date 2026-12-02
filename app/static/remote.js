@@ -50,6 +50,7 @@ if (root) {
     $("#r-start").hidden = !draft;
     $("#r-start").disabled = offline;
     $("#r-next").disabled = offline || !active || !state.next;
+    $("#r-next").textContent = state.songs_played === 0 ? "Start music" : "Next song";
     $("#r-skip").disabled = offline || !active || !state.next;
     $("#r-pause").disabled = offline;
     $("#r-replay").disabled = offline || !state.current;
