@@ -1,6 +1,6 @@
 // The phone remote: shows the game and sends button presses to the host console, which plays the audio.
 import { connectLive, statusText } from "./live.js";
-import { renderCardCheck } from "./card_view.js";
+import { renderCardCheck, renderWinningCards } from "./card_view.js";
 import { formatClock } from "./playback.js";
 
 const root = document.querySelector("#remote");
@@ -64,6 +64,10 @@ if (root) {
     banner.textContent = state.wins.length
       ? "Bingo called! " + state.wins.map((w) => `${w.team} (card ${w.ticket}, ${w.detail})`).join(" \u2022 ")
       : "";
+
+    const winningCards = state.winning_cards || [];
+    $("#r-win-count").textContent = winningCards.length ? `(${winningCards.length})` : "";
+    renderWinningCards($("#r-win-cards"), winningCards, showCard);
 
     const played = state.played || [];
     $("#r-played-count").textContent = played.length ? `(${played.length})` : "";
@@ -138,6 +142,14 @@ if (root) {
       return;
     }
     renderCardCheck(box, data, { compact: true });
+  }
+  function showCard(number) { // from the "Cards that win this round" list
+    const form = $("#r-check");
+    form.elements.ticket_number.value = number;
+    $("#r-check-box").open = true;
+    checkedCard = { number: String(number), at: "" };
+    recheckCard();
+    $("#r-check-box").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   $("#r-check").addEventListener("submit", (event) => {
     event.preventDefault();

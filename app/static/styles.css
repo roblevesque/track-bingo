@@ -402,3 +402,7 @@ th.num, td.num { text-align: right; white-space: nowrap; }
 .storage-bar .part-app { min-width: 3px; }
 .storage-facts li { margin-bottom: 0.4rem; }
 .storage-problem { color: var(--danger); }
+
+/* ---- cards that win the current round (console and phone remote) ---- */
+.winning-cards li { margin-bottom: 0.3rem; }
+.winning-cards li.uncalled span { font-weight: 600; } /* a winner nobody has called yet: worth a look */

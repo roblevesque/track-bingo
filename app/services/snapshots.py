@@ -15,6 +15,7 @@ from app.services.patterns import describe_rules
 from app.services.shapes_store import shapes_for_size
 from app.services.playlist import played_ids
 from app.services.remote import remote_view
+from app.services.round_winners import winning_cards
 
 
 def audio_url(song_id: int) -> str:
@@ -74,6 +75,20 @@ def public_state(session: Session, game: Game) -> dict:
         "total_songs": len(game.play_order) or _pool_size(session, game),
         "winners": _winners(session, game),
     }
+
+
+def _winning_cards(session: Session, game: Game, current: Round | None, teams: list, claims: list) -> list[dict]:
+    """Every card that wins the current round with the songs played so far, called or not (host and phone only)."""
+    if game.status != "active" or current is None or game.current_index == 0:
+        return []
+    tickets = session.exec(select(Ticket.number, Ticket.cells).where(Ticket.game_id == game.id)).all()
+    team_of = {number: team.name for team, number in teams}
+    called = {number for claim, _name, number in claims if claim.status == "win"}
+    return [
+        {"ticket": card.number, "since": card.since, "team": team_of.get(card.number), "called": card.number in called}
+        for card in winning_cards(((n, list(cells)) for n, cells in tickets), game.play_order, game.current_index,
+                                  game.grid_size, current.rules())
+    ]
 
 
 def host_state(session: Session, game: Game, join_url: str, remote: dict | None = None) -> dict:
@@ -138,6 +153,8 @@ def host_state(session: Session, game: Game, join_url: str, remote: dict | None 
             for c, name, number in claims
         ],
         "winners": _winners(session, game),
+        # Cards that would win this round right now, whether or not anyone has called bingo.
+        "winning_cards": _winning_cards(session, game, current, teams, claims),
         "unmeasured": sum(1 for sid in set(order) if sid in songs and not is_measured(songs[sid])),
         "effects": available_effects(game.owner_id),
         "remote": remote or {"enabled": bool(game.remote_code), "code": game.remote_code, "url": "", "connected": 0},

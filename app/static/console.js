@@ -1,7 +1,7 @@
 // Host console: drives the game and plays each song's clip window in this browser.
 import { connectLive, statusText } from "./live.js";
 import { clampNumber, clipProgress, fadeVolume, formatClock } from "./playback.js";
-import { renderCardCheck } from "./card_view.js";
+import { renderCardCheck, renderWinningCards } from "./card_view.js";
 
 const root = document.querySelector("#console");
 
@@ -559,6 +559,9 @@ if (root) {
       const label = c.status === "win" ? "VALID" : "not valid";
       return el("li", `${c.team} (card ${c.ticket}): ${label} after song ${c.songs_played} \u2014 ${c.detail}`, c.status);
     });
+    const winningCards = state.winning_cards || [];
+    $("#would-win-count").textContent = winningCards.length ? `(${winningCards.length})` : "";
+    renderWinningCards($("#would-win"), winningCards, showCard);
     $("#claims").replaceChildren(...(claims.length ? claims : [el("li", "No claims yet.", "muted")]));
 
     const teams = state.teams.map((t) => el("li", `${t.name} (card ${t.ticket})`));
@@ -673,6 +676,13 @@ if (root) {
     checkedCard = { number: event.target.elements.ticket_number.value, at: "" };
     recheckCard();
   });
+  function showCard(number) { // from the "Cards that win this round" list
+    const form = $("#check-form");
+    form.elements.ticket_number.value = number;
+    checkedCard = { number: String(number), at: "" };
+    recheckCard();
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   // The card stays on screen and is checked again as songs play, until another card is checked.
   async function recheckCard() {
     if (!checkedCard) return;

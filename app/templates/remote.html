@@ -30,6 +30,12 @@
     <button id="r-next-round" type="button" class="remote-btn secondary" hidden>Next round</button>
   </div>
 
+  <details class="card remote-fold" id="r-win-box">
+    <summary><strong>Cards that win this round</strong> <span class="muted" id="r-win-count"></span></summary>
+    <p class="muted">Called or not, with the songs played so far.</p>
+    <ul id="r-win-cards" class="plain winning-cards"></ul>
+  </details>
+
   <details class="card remote-fold" id="r-check-box">
     <summary><strong>Check a card</strong></summary>
     <form id="r-check" class="row">

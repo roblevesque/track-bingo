@@ -212,6 +212,10 @@ whatever the app is called.
    current round, and what it is still missing. The card appears below with played squares crossed out in
    green, the winning line filled green, or (when it doesn't win yet) the squares it still needs outlined
    with a dashed border. It stays on screen and updates as songs play, until you check another card.
+   **Cards that win this round** lists every card that already has the round's win, whether or not anyone has
+   called bingo: the card number, the online team holding it (or *paper*), the song that completed it, and
+   whether bingo was called. **Show** opens that card in the check. It catches a paper player who hasn't
+   noticed, and settles ties (the earlier song wins).
 12. **Afterwards:** **End game**, then **Run this game again** from the game page.
 
 ### Phone remote
@@ -221,8 +225,9 @@ an address. On your phone, open that address (it ends in `/remote`), type the co
 with a big **Next song** button, **Pause / Resume**, **Replay**, **Skip next**, **Reshuffle remaining** (asks first;
 the songs already played don't change), **Start game**, **Next round**,
 the sound effects, the current and next song with a progress bar for the clip, and a banner when a team
-calls a valid bingo. Two folded sections sit below the buttons: **Check a card** (the same check as the
-console, with a smaller card: titles only) and **Played so far** (the songs already heard, newest first).
+calls a valid bingo. Three folded sections sit below the buttons: **Cards that win this round** (the same list
+as the console), **Check a card** (the same check as the console, with a smaller card: titles only) and
+**Played so far** (the songs already heard, newest first).
 
 How it works: the songs play on the host computer, so the phone can't play anything itself. It sends
 each button press to the server, which passes it to the console window, and the console acts exactly as
@@ -604,6 +609,7 @@ app/
     checker.py       claim verification
     loudness.py      evening out volumes: the gain each song is played at
     card_check.py    checking a printed card, square by square, for the console and the phone
+    round_winners.py which cards win the current round right now, and since which song
     ticket_gen.py    card generation
     playlist.py      play order
     series.py        runs of the same game

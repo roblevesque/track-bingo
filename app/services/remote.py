@@ -111,8 +111,8 @@ def playback_now(report: dict, reported_at: float, now: float) -> dict:
 
 
 def remote_view(host: dict, console_online: bool) -> dict:
-    """What a phone needs from the host snapshot: no songs still to come (beyond the next one), no teams, no join or
-    remote codes."""
+    """What a phone needs from the host snapshot: no songs still to come (beyond the next one), no list of teams, no
+    join or remote codes. (Team names appear only where a team has won or holds a winning card.)"""
     current, upcoming, round_ = host.get("current_song"), host.get("next_song"), host.get("round")
     wins = [c for c in host.get("claims", []) if c["status"] == "win"]
     return {
@@ -131,6 +131,7 @@ def remote_view(host: dict, console_online: bool) -> dict:
             {"team": c["team"], "ticket": c["ticket"], "songs_played": c["songs_played"], "detail": c["detail"]}
             for c in reversed(wins)
         ],
+        "winning_cards": host.get("winning_cards", []),
         "effects": [{"id": e["id"], "label": e["label"], "loop": e["loop"]} for e in host.get("effects", [])],
         "console_online": console_online,
     }

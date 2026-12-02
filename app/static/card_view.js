@@ -44,3 +44,29 @@ export function renderCardCheck(box, d, { compact = false } = {}) {
   box.replaceChildren(verdict, grid, legend);
   box.hidden = false;
 }
+
+/** One line about a card that wins the current round, e.g. "Card 12 (The Quizzards): since song 23, called". */
+export function winningCardText(c) {
+  const who = c.team ? ` (${c.team})` : " (paper)";
+  return `Card ${c.ticket}${who}: since song ${c.since}, ${c.called ? "bingo called" : "not called yet"}`;
+}
+
+/**
+ * Fill the list `ul` with the cards that win this round. Each has a "Show" button that calls `onShow(number)`
+ * (to open it in the card check). `empty` is the text for no winners.
+ */
+export function renderWinningCards(ul, cards, onShow, empty = "No card wins this round yet.") {
+  if (!cards.length) {
+    ul.replaceChildren(el("li", empty, "muted"));
+    return;
+  }
+  ul.replaceChildren(...cards.map((c) => {
+    const li = el("li", "", c.called ? "win" : "uncalled");
+    li.append(el("span", winningCardText(c)), " ");
+    const show = el("button", "Show", "link");
+    show.type = "button";
+    show.addEventListener("click", () => onShow(c.ticket));
+    li.append(show);
+    return li;
+  }));
+}

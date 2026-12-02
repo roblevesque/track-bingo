@@ -9,6 +9,10 @@ Newest first. Earlier history is in `git log` and in PLAN.md.
 Notes from the second week of game nights.
 
 ### Added
+- **Cards that win this round** on the console and the phone remote (folded there). It lists every card that has the
+  current round's win with the songs played so far, called or not, with the online team holding it (or "paper"),
+  the song that completed it, and whether bingo was called. **Show** opens the card in the card check. Worked out in
+  `app/services/round_winners.py` and sent with each state update.
 - **Reshuffle remaining** on the phone remote, the same as the console's button. It asks before shuffling, and the
   console carries it out like the other phone commands.
 
