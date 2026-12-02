@@ -399,7 +399,7 @@ if (root) {
 
   // ---- phone remote: commands arrive over the live connection and act as if the host had clicked
   const seenCommands = new Set();
-  const COMMAND_NAMES = { next: "Next song", replay: "Replay", pause: "Pause/Resume", skip: "Skip next", start: "Start game",
+  const COMMAND_NAMES = { next: "Next song", replay: "Replay", pause: "Pause/Resume", skip: "Skip next", reshuffle: "Reshuffle remaining", start: "Start game",
     next_round: "Next round", effect: "Sound effect", stop_effect: "Stop effect" };
   function handleCommand(command) {
     if (seenCommands.has(command.id)) return; // never act twice on one command
@@ -409,6 +409,7 @@ if (root) {
     switch (command.action) {
       case "next": if (!$("#btn-next").disabled) advance(command.expect); break;
       case "skip": if (!$("#btn-skip").disabled) skipNext(command.expect_next); break;
+      case "reshuffle": click("#btn-reshuffle"); break;
       case "replay": click("#btn-replay"); break;
       case "pause": click("#btn-pause"); break;
       case "start": click("#btn-start"); break;

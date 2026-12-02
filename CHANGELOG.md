@@ -8,6 +8,10 @@ Newest first. Earlier history is in `git log` and in PLAN.md.
 
 Notes from the second week of game nights.
 
+### Added
+- **Reshuffle remaining** on the phone remote, the same as the console's button. It asks before shuffling, and the
+  console carries it out like the other phone commands.
+
 ### Changed
 - Until the first song has played, the console's and the phone remote's **Next song** button reads **Start music**
   (it matters when *Start game also plays the first song* is unticked, so the game starts silently).

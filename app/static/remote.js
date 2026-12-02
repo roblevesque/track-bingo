@@ -52,6 +52,7 @@ if (root) {
     $("#r-next").disabled = offline || !active || !state.next;
     $("#r-next").textContent = state.songs_played === 0 ? "Start music" : "Next song";
     $("#r-skip").disabled = offline || !active || !state.next;
+    $("#r-reshuffle").disabled = offline || !active || state.total_songs - state.songs_played < 2;
     $("#r-pause").disabled = offline;
     $("#r-replay").disabled = offline || !state.current;
     $("#r-next-round").hidden = !state.has_next_round;
@@ -169,6 +170,9 @@ if (root) {
   $("#r-pause").addEventListener("click", () => send("pause"));
   $("#r-replay").addEventListener("click", () => send("replay"));
   $("#r-skip").addEventListener("click", () => send("skip", { expect_next: state.next ? state.next.id : "" }));
+  $("#r-reshuffle").addEventListener("click", () => {
+    if (confirm("Shuffle the songs still to come? The songs already played stay as they are.")) send("reshuffle");
+  });
   $("#r-next-round").addEventListener("click", () => send("next_round"));
   $("#r-stop-effect").addEventListener("click", () => send("stop_effect"));
 

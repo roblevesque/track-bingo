@@ -11,7 +11,7 @@ from collections.abc import Callable, Collection
 
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, which are easy to mix up when typing
 CODE_LENGTH = 6
-COMMANDS = ("next", "replay", "pause", "skip", "start", "next_round", "effect", "stop_effect")
+COMMANDS = ("next", "replay", "pause", "skip", "reshuffle", "start", "next_round", "effect", "stop_effect")
 MAX_COUNT = 100_000
 
 

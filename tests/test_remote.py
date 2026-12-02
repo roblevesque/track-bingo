@@ -50,7 +50,7 @@ def test_the_window_slides_and_a_success_clears_the_slate():
     assert not limiter.blocked("a")
 
 
-@pytest.mark.parametrize("action", ["next", "replay", "pause", "skip", "start", "next_round", "stop_effect"])
+@pytest.mark.parametrize("action", ["next", "replay", "pause", "skip", "reshuffle", "start", "next_round", "stop_effect"])
 def test_simple_commands_pass_through(action):
     assert validate_command(action, effect_ids=EFFECTS) == {"action": action}
 

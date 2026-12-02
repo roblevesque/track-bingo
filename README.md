@@ -218,7 +218,8 @@ whatever the app is called.
 
 Open **Phone remote** on the console and press **Turn on the remote**. It shows a six-character code and
 an address. On your phone, open that address (it ends in `/remote`), type the code, and you get a page
-with a big **Next song** button, **Pause / Resume**, **Replay**, **Skip next**, **Start game**, **Next round**,
+with a big **Next song** button, **Pause / Resume**, **Replay**, **Skip next**, **Reshuffle remaining** (asks first;
+the songs already played don't change), **Start game**, **Next round**,
 the sound effects, the current and next song with a progress bar for the clip, and a banner when a team
 calls a valid bingo. Two folded sections sit below the buttons: **Check a card** (the same check as the
 console, with a smaller card: titles only) and **Played so far** (the songs already heard, newest first).
