@@ -104,6 +104,8 @@ Inspired by [asrashley/music-bingo](https://github.com/asrashley/music-bingo). S
   shows the card on screen with every played square crossed out in green, so you can hold the paper next to it. Each game can have its
   own footer line, for example to announce next week's game. Header and footer text can use
   `${GAME.NAME}` and `${GAME.DATE}`, e.g. `Iron Horse - ${GAME.NAME}`.
+- **Paper and online together:** keep some cards for online players (for example `41-50`). They're left
+  out of the PDF, and teams that join online only get those, so no one online holds a copy of a printed card.
 - **Card branding:** add your logo, an accent colour, and header and footer text from the web
   interface. They appear on the printed PDF and on the cards players see. On paper the header band has the header
   text on the left and the card number in a circle on the right; the footer band has the logo bottom left and the
@@ -196,6 +198,12 @@ whatever the app is called.
    save it before downloading. It replaces the footer from your Branding page for this game only; leave it
    empty to use the Branding footer. A game started with *Run again* begins with an empty footer, so last
    week's announcement is never reprinted by accident. The footer is included in game exports.
+   **Mixing paper and online players?** Under **Cards kept for online players** type the cards to hold back,
+   such as `41-50` or `41-45, 60`, and save. Those cards are left out of the PDF (the button says how many will
+   print), they show dashed in the card list, and teams that join online only ever get one of them. Once they
+   are all taken, the next team is told to ask the host, who can add more at any time, even mid-game. Leave it
+   empty and online teams can get any card, which is only safe when no cards are printed. The setting is kept
+   by *Run again* and by game exports. In **Cards that win this round**, an online card nobody holds is left out.
 6. **Console:** open the host console and share the join code or the `/join/CODE` link. Players
    enter a team name and get a card.
 7. **Play order (optional):** on the game page, arrange the songs under **Play order** and save, before the game or
@@ -610,6 +618,7 @@ app/
     loudness.py      evening out volumes: the gain each song is played at
     card_check.py    checking a printed card, square by square, for the console and the phone
     round_winners.py which cards win the current round right now, and since which song
+    card_ranges.py   card numbers written as ranges ("41-50"): the cards kept for online players
     ticket_gen.py    card generation
     playlist.py      play order
     series.py        runs of the same game
@@ -670,7 +679,7 @@ deploy/              DigitalOcean droplet + Cloudflare Tunnel: compose file, set
 New tables are created on start-up. Columns added to existing tables since the first release are added by a
 small built-in migration (`ADDITIVE_COLUMNS` in `app/db.py`: the account flags on `user`; `song.sha256`,
 `auto_fill`, `fun_fact`, `updated_at`, `loudness_db`, `loudness_for` and `volume_adjust_db`; `round.shapes_json`; `game.current_round`, `series_id`, `run_number`,
-`remote_code`, `ticket_footer` and `card_content`; `branding.text_style_json`), so an existing `data/bingo.db3`
+`remote_code`, `ticket_footer`, `card_content` and `online_cards`; `branding.text_style_json`), so an existing `data/bingo.db3`
 keeps working. Add Alembic before real users depend on the data.
 
 ## Known limitations

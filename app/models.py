@@ -111,6 +111,9 @@ class Game(SQLModel, table=True):
     remote_code: str = ""  # pairing code for the phone remote; empty means the remote is off
     ticket_footer: str = ""  # printed at the foot of this game's tickets; empty falls back to the host's branding footer
     card_content: str = "both"  # what a card square shows: "both" (song and band), "artist" (band only) or "title"
+    # Card numbers kept for online players, as ranges ("41-50, 55"; services.card_ranges). They are left out of the
+    # PDF, and when any are set, teams joining online only get these. Empty: online teams may get any card.
+    online_cards: str = ""
     created_at: datetime = Field(default_factory=utcnow)
 
 

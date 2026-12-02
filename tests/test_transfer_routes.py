@@ -58,7 +58,7 @@ def test_export_with_audio_is_a_complete_zip(app, logged_in, tmp_path):
     with zipfile.ZipFile(io.BytesIO(response.content)) as z:
         manifest = json.loads(z.read("manifest.json"))
         assert sum(n.startswith("clips/") for n in z.namelist()) == 12
-    assert manifest["game"] == {"name": "Pub Night", "grid_size": 3, "ticket_footer": "", "card_content": "both"}
+    assert manifest["game"] == {"name": "Pub Night", "grid_size": 3, "ticket_footer": "", "card_content": "both", "online_cards": ""}
     assert len(manifest["songs"]) == 12 and len(manifest["tickets"]) == 4 and len(manifest["rounds"]) == 1
     assert all(len(t["cells"]) == 9 for t in manifest["tickets"])
 
@@ -121,10 +121,16 @@ def test_importing_on_a_fresh_install_adds_the_songs(app, logged_in, tmp_path):
 
 def test_importing_your_own_export_reuses_the_songs_you_already_have(app, logged_in, tmp_path):
     original = make_game(app, logged_in, tmp_path)
+    with Session(app.state.engine) as session:  # cards kept for online players travel with the game
+        game = session.get(Game, original)
+        game.online_cards = "2-3"
+        session.add(game)
+        session.commit()
     response = upload_bundle(logged_in, export(logged_in, original).content)
     new_id = int(response.headers["location"].rsplit("/", 1)[1])
     assert len(all_songs(app)) == 12  # nothing duplicated
     with Session(app.state.engine) as session:
+        assert session.get(Game, new_id).online_cards == "2-3"
         old = [t.cells for t in session.exec(select(Ticket).where(Ticket.game_id == original).order_by(Ticket.number)).all()]
         new = [t.cells for t in session.exec(select(Ticket).where(Ticket.game_id == new_id).order_by(Ticket.number)).all()]
     assert old == new  # the same song ids, because the same songs were found

@@ -18,6 +18,7 @@ from app.db import get_session
 from app.models import Claim, Game, Round, Song, Team, Ticket
 from app.security import check_csrf
 from app.services.brand_store import brand_context
+from app.services.card_ranges import stored_numbers
 from app.services.cardtext import card_text
 from app.services.checker import WIN, verify_claim
 from app.services.events import PLAYERS, Event, stream
@@ -91,8 +92,14 @@ def _create_team(session: Session, game: Game, name: str) -> Team | str:
         if session.exec(select(Team.id).where(Team.game_id == game.id, Team.name_key == key)).first() is not None:
             return "That team name is already taken. Please choose another."
         taken = select(Team.ticket_id).where(Team.game_id == game.id)
-        free = session.exec(select(Ticket.id).where(Ticket.game_id == game.id, Ticket.id.not_in(taken))).all()
+        free_cards = select(Ticket.id).where(Ticket.game_id == game.id, Ticket.id.not_in(taken))
+        online = stored_numbers(game.online_cards)
+        if online:  # the host printed the other cards: never hand out a copy of one of those
+            free_cards = free_cards.where(Ticket.number.in_(online))
+        free = session.exec(free_cards).all()
         if not free:
+            if online:
+                return "Every card kept for online players has been taken. Please ask the host."
             return "Every card in this game has been taken."
         team = Team(game_id=game.id, ticket_id=random.choice(free), name=name, name_key=key)
         session.add(team)

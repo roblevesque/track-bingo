@@ -43,6 +43,7 @@ ADDITIVE_COLUMNS = {
         ("remote_code", "TEXT NOT NULL DEFAULT ''"),
         ("ticket_footer", "TEXT NOT NULL DEFAULT ''"),
         ("card_content", "TEXT NOT NULL DEFAULT 'both'"),
+        ("online_cards", "TEXT NOT NULL DEFAULT ''"),
     ],
     "branding": [("text_style_json", "TEXT NOT NULL DEFAULT ''")],
 }

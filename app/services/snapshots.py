@@ -8,6 +8,7 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.models import Claim, Game, GameSong, Round, Song, Team, Ticket
+from app.services.card_ranges import stored_numbers
 from app.services.effects import available_effects
 from app.services.events import HOST, PLAYERS, REMOTE, Event, Hub
 from app.services.loudness import is_measured, playback_gain_db
@@ -84,10 +85,11 @@ def _winning_cards(session: Session, game: Game, current: Round | None, teams: l
     tickets = session.exec(select(Ticket.number, Ticket.cells).where(Ticket.game_id == game.id)).all()
     team_of = {number: team.name for team, number in teams}
     called = {number for claim, _name, number in claims if claim.status == "win"}
+    online = stored_numbers(game.online_cards)
+    in_play = [(n, list(cells)) for n, cells in tickets if n in team_of or n not in online]  # unheld online cards aren't
     return [
         {"ticket": card.number, "since": card.since, "team": team_of.get(card.number), "called": card.number in called}
-        for card in winning_cards(((n, list(cells)) for n, cells in tickets), game.play_order, game.current_index,
-                                  game.grid_size, current.rules())
+        for card in winning_cards(in_play, game.play_order, game.current_index, game.grid_size, current.rules())
     ]
 
 

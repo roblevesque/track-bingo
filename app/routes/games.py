@@ -16,6 +16,7 @@ from app.security import check_csrf
 from app.services.series import latest_runs, series_key
 from app.services.loudness import is_measured
 from app.services.brand_store import brand_context, brand_style
+from app.services.card_ranges import format_card_ranges, parse_card_ranges, stored_numbers
 from app.services.cardtext import CONTENTS, card_text, clean_content
 from app.services.branding import VARIABLE_HELP, clean_footer, footer_problem, unknown_variables
 from app.services.pdf import (
@@ -234,6 +235,7 @@ def game_detail(
         order_planned=bool(game.play_order),
         unmeasured=unmeasured,
         ticket_numbers=ticket_numbers,
+        online_numbers=stored_numbers(game.online_cards) & set(ticket_numbers),
         song_count=song_count,
         team_count=team_count,
         other_runs=other_runs,
@@ -455,6 +457,38 @@ def set_ticket_footer(
     return _redirect(f"/games/{game.id}")
 
 
+@router.post("/{game_id}/online-cards")
+def set_online_cards(
+    request: Request,
+    game_id: int,
+    online_cards: str = Form(""),
+    csrf_token: str = Form(""),
+    user: User = Depends(require_user),
+    session: Session = Depends(get_session),
+):
+    """Which cards are kept for online players: left out of the PDF and the only ones handed to teams that join.
+    Allowed at any time, even mid-game; teams that already joined keep their cards."""
+    check_csrf(request, csrf_token)
+    game = owned_game(session, user, game_id)
+    count = session.exec(select(func.count(Ticket.id)).where(Ticket.game_id == game.id)).one()
+    try:
+        numbers = parse_card_ranges(online_cards, count)
+    except ValueError as exc:
+        flash(request, str(exc), "error")
+        return _redirect(f"/games/{game.id}#online-cards")
+    game.online_cards = format_card_ranges(numbers)
+    session.add(game)
+    session.commit()
+    if not numbers:
+        flash(request, "No cards are kept for online players: teams joining online can get any card.", "success")
+    elif len(numbers) == count:
+        flash(request, "Every card is kept for online players, so there is nothing to print.", "success")
+    else:
+        flash(request, f"Cards {game.online_cards} are kept for online players ({len(numbers)} of {count}). "
+                       f"The PDF now has the other {count - len(numbers)}.", "success")
+    return _redirect(f"/games/{game.id}#online-cards")
+
+
 @router.post("/{game_id}/card-content")
 def set_card_content(
     request: Request,
@@ -500,13 +534,15 @@ def tickets_pdf(
     user: User = Depends(require_user),
     session: Session = Depends(get_session),
 ):
-    """Every ticket in one PDF, numbered, ready to print and hand out."""
+    """Every card in one PDF, numbered, ready to print and hand out; cards kept for online players are left out."""
     game = owned_game(session, user, game_id)
     if paper not in PAPER_SIZES or per_page not in TICKETS_PER_PAGE or orientation not in ORIENTATIONS:
         raise HTTPException(status_code=400, detail="Unsupported paper size, orientation or cards-per-page value")
-    tickets = session.exec(select(Ticket).where(Ticket.game_id == game.id).order_by(Ticket.number)).all()
+    online = stored_numbers(game.online_cards)
+    tickets = [t for t in session.exec(select(Ticket).where(Ticket.game_id == game.id).order_by(Ticket.number)).all()
+               if t.number not in online]
     if not tickets:
-        raise HTTPException(status_code=404, detail="This game has no cards")
+        raise HTTPException(status_code=404, detail="This game has no cards to print (every card is kept for online players)")
     wanted = {song_id for ticket in tickets for song_id in ticket.cells}
     songs = {s.id: s for s in session.exec(select(Song).where(Song.id.in_(wanted))).all()}
     sheets = [
@@ -566,7 +602,7 @@ def rerun_game(
 
     game = Game(
         owner_id=user.id, name=source.name, code=_new_code(session), grid_size=source.grid_size,
-        series_id=key, run_number=latest + 1, card_content=source.card_content,
+        series_id=key, run_number=latest + 1, card_content=source.card_content, online_cards=source.online_cards,
     )
     session.add(game)
     session.flush()

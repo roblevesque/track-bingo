@@ -282,9 +282,23 @@
         <option value="4">4 (small print; best for 3&times;3 or 4&times;4)</option>
       </select>
     </label>
-    <button type="submit">Download all {{ ticket_numbers|length }} cards (PDF)</button>
+    {% set printable = ticket_numbers|length - online_numbers|length %}
+    <button type="submit" {% if not printable %}disabled{% endif %}>{% if online_numbers %}Download the {{ printable }} cards to print (PDF){% else %}Download all {{ ticket_numbers|length }} cards (PDF){% endif %}</button>
   </form>
-  <p class="muted">Each card is numbered, so you can check a printed card from the host console.</p>
+  <p class="muted">Each card is numbered, so you can check a printed card from the host console.
+    {%- if online_numbers %} Cards kept for online players are left out.{% endif %}</p>
+  <form method="post" action="/games/{{ game.id }}/online-cards" class="stack" id="online-cards">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Cards kept for online players (not printed)
+      <input name="online_cards" value="{{ game.online_cards }}" maxlength="500" placeholder="e.g. 41-50"
+             aria-describedby="online-cards-help"></label>
+    <p class="muted" id="online-cards-help">Card numbers or ranges, such as <code>41-50</code> or <code>41-45, 60</code>.
+      These cards are left out of the PDF, and teams that join online only get one of them, so nobody online holds a
+      copy of a card someone has on paper. Leave it empty to let online teams get any card (fine when nothing is
+      printed). Teams that have already joined keep their cards.
+      {%- if online_numbers %} <strong>{{ online_numbers|length }} kept for online play, {{ ticket_numbers|length - online_numbers|length }} to print.</strong>{% endif %}</p>
+    <button type="submit" class="secondary">Save</button>
+  </form>
   <form method="post" action="/games/{{ game.id }}/card-content" class="stack" id="card-content">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <fieldset>
@@ -317,8 +331,10 @@
     <button type="submit">Save footer</button>
   </form>
   <p class="chips">
-    {% for n in ticket_numbers %}<a class="chip" href="/games/{{ game.id }}/cards/{{ n }}">{{ n }}</a>{% endfor %}
+    {% for n in ticket_numbers %}<a class="chip{% if n in online_numbers %} online{% endif %}" href="/games/{{ game.id }}/cards/{{ n }}"
+      {%- if n in online_numbers %} title="Kept for online players"{% endif %}>{{ n }}</a>{% endfor %}
   </p>
+  {% if online_numbers %}<p class="muted">Dashed numbers are kept for online players.</p>{% endif %}
 </section>
 {% endblock %}
 {% block scripts %}<script type="module" src="{{ static_url('footer_md.js') }}"></script>

@@ -23,6 +23,7 @@ from dataclasses import dataclass, field, field
 from pathlib import Path
 
 from app.services.branding import clean_footer, footer_problem
+from app.services.card_ranges import format_card_ranges, parse_card_ranges
 from app.services.cardtext import clean_content
 from app.services.parsing import MAX_FUN_FACT, normalize_tags
 from app.services.patterns import MAX_SHAPE_NAME, MAX_SHAPES_PER_ROUND, MODES, RoundRules, ShapeDef, validate_rules
@@ -83,6 +84,7 @@ class GameBundle:
     tickets: list[TicketEntry]
     ticket_footer: str = ""
     card_content: str = "both"
+    online_cards: str = ""  # card numbers kept for online players, e.g. "41-50"
 
 
 def sha256_file(path: Path) -> str:
@@ -102,7 +104,7 @@ def manifest_dict(bundle: GameBundle) -> dict:
         "version": VERSION,
         "exported_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "game": {"name": bundle.name, "grid_size": bundle.grid_size, "ticket_footer": bundle.ticket_footer,
-                 "card_content": bundle.card_content},
+                 "card_content": bundle.card_content, "online_cards": bundle.online_cards},
         "songs": [
             {
                 "ref": s.ref, "title": s.title, "artist": s.artist,
@@ -280,8 +282,13 @@ def parse_manifest(data: object) -> GameBundle:
             raise BundleError(f"Card {number} repeats a song.")
         tickets.append(TicketEntry(number=number, cells=list(cells)))
     tickets.sort(key=lambda t: t.number)
+    raw_online = game.get("online_cards", "")  # absent in older files
+    try:
+        online_cards = format_card_ranges(parse_card_ranges(raw_online, len(tickets))) if isinstance(raw_online, str) else ""
+    except ValueError:
+        online_cards = ""  # not worth refusing the file over: the host can set it again
     return GameBundle(name=name, grid_size=size, songs=songs, rounds=rounds, tickets=tickets, ticket_footer=ticket_footer,
-                      card_content=card_content)
+                      card_content=card_content, online_cards=online_cards)
 
 
 class BundleReader:

@@ -13,6 +13,12 @@ Notes from the second week of game nights.
   current round's win with the songs played so far, called or not, with the online team holding it (or "paper"),
   the song that completed it, and whether bingo was called. **Show** opens the card in the card check. Worked out in
   `app/services/round_winners.py` and sent with each state update.
+- **Cards kept for online players** on the game page (Cards section): card numbers or ranges such as `41-50`. They
+  are left out of the PDF and show dashed in the card list. Once any are set, teams joining online only get one of
+  them, and when they run out the next team is told to ask the host. The list can be changed at any time, even
+  mid-game, and teams keep the cards they already have. It is copied by Run again, travels in game exports
+  (`online_cards`; older files import without it), and online cards nobody holds are left out of *Cards that win
+  this round*. New column `game.online_cards`, added automatically.
 - **Reshuffle remaining** on the phone remote, the same as the console's button. It asks before shuffling, and the
   console carries it out like the other phone commands.
 
