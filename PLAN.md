@@ -254,6 +254,13 @@ Low-tier additions: `Song.fun_fact`; `app/services/qr.py` (dependency-free QR en
 - [ ] Resume reportedly disappeared after a last-round win: not reproduced in the code, waiting on details from the host
 - [ ] Volume control on the phone remote (only if evening out the volumes isn't enough)
 
+### Notes from the second week (2026-12-02)
+- [X] Run again open to accounts without *Can create games*
+- [X] "Start music" instead of "Next song" until the first song plays (console and phone)
+- [X] Reshuffle remaining from the phone remote (relayed to the console like the other buttons)
+- [X] Cards that win the current round, called or not, on the console and the phone (`app/services/round_winners.py`)
+- [X] Cards kept for online players: left out of the PDF, the only cards handed to online teams (`game.online_cards`, `app/services/card_ranges.py`)
+- [X] Removed the unused `deploy/` scripts (the live install uses Docker Compose in Portainer)
+
 ### Administration
-- [X] Deployment to a DigitalOcean droplet behind a Cloudflare Tunnel: `deploy/` (compose file, env template, setup, deploy/rollback, data copy, nightly and downloadable backups)
 - [X] Storage overview for administrators: data folder breakdown, free disk space, library facts (unused songs, exact duplicates, missing and leftover files) and per-game audio with what only that game uses (`/storage`, `app/services/storage.py`)

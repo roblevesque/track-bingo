@@ -415,77 +415,6 @@ bingo.example.com {
 | "413 Request Entity Too Large" on upload or import | Raise the proxy's body limit (`client_max_body_size`) |
 | You can log in on plain HTTP but not on HTTPS (or the reverse) | `MUSICBINGO_HTTPS_ONLY` must match how the site is really served |
 
-## Deploying to a DigitalOcean droplet
-
-The `deploy/` folder runs Track Bingo on a DigitalOcean droplet, a rented Linux server, with a
-**Cloudflare Tunnel** in front of it. The tunnel gives you HTTPS on your own domain without opening any ports on the
-server: `cloudflared` runs beside the app and connects out to Cloudflare. Every script runs from your computer, in
-this repository, over SSH.
-
-| Script | Where it runs | What it does |
-|---|---|---|
-| `deploy/setup-droplet.sh` | once, on a new droplet | Installs Docker, automatic security updates, a firewall (SSH only), 2 GB swap, log size limits, the `trackbingo` command and a nightly backup |
-| `deploy/deploy.sh` | your computer | Sends the committed code, backs up, rebuilds and restarts, and waits until the app answers |
-| `deploy/copy-data.sh` | your computer | Moves your existing library and games onto the droplet |
-| `deploy/fetch-backup.sh` | your computer | Downloads the droplet's newest backup |
-| `deploy/backup.sh` | the droplet (nightly) | Writes a backup, keeps the newest 14, and optionally copies them off the server with rclone |
-
-### First time
-
-1. **Create the droplet.** Choose Ubuntu 24.04 LTS on a Basic plan. The smallest size (1 GB memory) runs the app;
-   2 GB makes the builds faster. Pick a region near the bar and give it a disk with room for your songs (about 5 MB
-   each). Choose **SSH key** login and add your computer's public key. DigitalOcean's weekly **Backups** option is a
-   cheap extra safety net.
-2. **Create the tunnel** (your domain must already use Cloudflare). In the Cloudflare dashboard go to
-   **Zero Trust > Networks > Tunnels > Create a tunnel**, choose **Cloudflared**, and name it. On the install page
-   choose **Docker** and copy the long token after `--token`. Under **Public hostnames** add one, for example
-   `bingo` on your domain, with service type **HTTP** and URL **`musicbingo:8000`**.
-3. **Prepare the droplet:** `ssh root@DROPLET_IP 'bash -s' < deploy/setup-droplet.sh`
-4. **First deploy:** `deploy/deploy.sh root@DROPLET_IP`. The first run creates `/opt/trackbingo/.env` and stops.
-   Fill it in with `ssh -t root@DROPLET_IP nano /opt/trackbingo/.env`: `TUNNEL_TOKEN`, and `MUSICBINGO_PUBLIC_URL` (the
-   hostname from step 2, such as `https://bingo.example.com`). Then run `deploy/deploy.sh root@DROPLET_IP` again.
-5. **Claim it straight away.** Until an account exists, whoever opens the address first can create the
-   administrator. Either open `https://your-address/setup` right after the deploy, or first move your existing data
-   with `deploy/copy-data.sh root@DROPLET_IP` (it reads `./data` by default; pass another folder as the second
-   argument). Your accounts and passwords come with it.
-
-### Updating and rolling back
-
-Commit your changes, then run `deploy/deploy.sh root@DROPLET_IP`. Only committed files are sent. Each deploy backs up
-first and keeps the previous code in `/opt/trackbingo/src.old`. To go back to an earlier version, deploy that commit:
-`deploy/deploy.sh root@DROPLET_IP abc1234`. Additive database changes are harmless to older code; if a deploy ever
-went wrong in the data itself, restore the backup it took (see [Backups](#backups)).
-
-Avoid deploying during a game: the restart takes a few seconds and phones reconnect by themselves, but the console's
-music stops.
-
-### Backups on the droplet
-
-A backup runs every night at 09:00 UTC into `/opt/trackbingo/backups` (14 kept; change `BACKUP_KEEP` in `.env`).
-These stay on the same server, so keep a copy elsewhere too:
-
-- `deploy/fetch-backup.sh root@DROPLET_IP` downloads the newest backup into `./backups/` (add `--now` to take a fresh
-  one first). A backup holds every song and the session key, so keep it private.
-- Or, on the droplet, run `rclone config` to set up DigitalOcean Spaces, Backblaze B2 or similar, then set
-  `BACKUP_REMOTE` in `.env` (e.g. `spaces:my-bucket/trackbingo`). Each nightly backup is then copied there.
-
-The log is `/var/log/trackbingo-backup.log`.
-
-### Day to day on the droplet
-
-`trackbingo` is `docker compose` with the right settings: `trackbingo ps` (is it running?), `trackbingo logs -f
-musicbingo` (the app's log), `trackbingo restart`. The data lives in the Docker volume `trackbingo_bingo-data`;
-the administrators' **Storage** page shows how full the disk is.
-
-### Cloudflare notes
-
-- Uploads over 100 MB are refused by Cloudflare on the Free and Pro plans, so `env.example` caps game imports at
-  95 MB (`MUSICBINGO_MAX_IMPORT_MB`). Song clips (50 MB) are unaffected.
-- The app trusts visitor addresses only from the `cloudflared` container (`FORWARDED_ALLOW_IPS` in
-  `deploy/compose.yaml`), so the phone remote's lock-out after wrong codes counts each visitor separately.
-- Leave **Rocket Loader** off: it rewrites the page scripts. A Cloudflare **rate limiting rule** on `/login` is
-  worth adding, since the app has no login rate limiting of its own.
-
 ## Backups
 
 Don't just copy `bingo.db3` while the app is running: recent changes can still be in a side file.
@@ -650,7 +579,6 @@ app/
 scripts/              generate_effects.py (made the first synthesised sounds; kept for reference)
 tests/
 Dockerfile, compose.yaml, .dockerignore
-deploy/              DigitalOcean droplet + Cloudflare Tunnel: compose file, settings template, scripts
 ```
 
 ## Design notes
@@ -667,8 +595,7 @@ deploy/              DigitalOcean droplet + Cloudflare Tunnel: compose file, set
 
 - Behind a reverse proxy, set the request body limit at least as high as
   `MUSICBINGO_MAX_UPLOAD_MB`, and cap it so unauthenticated clients cannot send huge bodies.
-- Run it in Docker with the included `Dockerfile` and `compose.yaml` (see above), or on a DigitalOcean droplet with
-  the scripts in `deploy/` (see [Deploying to a DigitalOcean droplet](#deploying-to-a-digitalocean-droplet)).
+- Run it in Docker with the included `Dockerfile` and `compose.yaml` (see above).
 - See [Behind a reverse proxy](#behind-a-reverse-proxy) for working nginx and Caddy settings.
 - There is no login rate limiting yet; put the app behind something that provides it if it is exposed
   to the internet.

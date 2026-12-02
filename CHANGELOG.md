@@ -28,6 +28,10 @@ Notes from the second week of game nights.
 - **Run again** is open to every account. Before, it needed *Can create games*, so a helper without that permission
   couldn't start next week's run of a finished game. Creating and importing new games still need the permission.
 
+### Removed
+- The `deploy/` scripts for a DigitalOcean droplet with a Cloudflare Tunnel (added 2026-12-01), and their README
+  section. They were never used: the live install runs from a Docker Compose stack managed in Portainer.
+
 
 ## 2026-12-01
 
