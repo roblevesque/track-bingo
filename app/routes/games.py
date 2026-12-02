@@ -534,11 +534,12 @@ def rerun_game(
     game_id: int,
     regenerate: bool = Form(False),
     csrf_token: str = Form(""),
-    user: User = Depends(require_game_creator),
+    user: User = Depends(require_user),  # anyone may re-run an existing game; "can create games" is for new ones
     session: Session = Depends(get_session),
 ):
     """Run a finished game again: same song pool, rounds and (by default) the same tickets,
-    so printed tickets stay valid, under a new join code. Teams and claims start fresh."""
+    so printed tickets stay valid, under a new join code. Teams and claims start fresh.
+    Open to every account, including those that can't create games."""
     check_csrf(request, csrf_token)
     source = owned_game(session, user, game_id)
     if source.status != "finished":

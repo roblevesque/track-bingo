@@ -501,8 +501,9 @@ menu to:
 
 - **Add an account.** A random password is generated and shown once, for you to pass on. The new user
   must choose their own at first login.
-- **Set permissions.** *Can create games* covers creating, importing and running a game again;
-  without it a user can still use the library and branding and run any existing game.
+- **Set permissions.** *Can create games* covers creating and importing games; without it a user can
+  still use the library and branding, run any existing game, and start a new run of a finished one
+  (*Run again*).
   *Administrator* lets a user manage accounts.
 - **Reset a password** (a new temporary one is shown once and the user is signed out everywhere), or
   **disable** an account (it can't log in, and open sessions end). Accounts can't be deleted, so that the

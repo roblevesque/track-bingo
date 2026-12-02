@@ -113,6 +113,19 @@ def test_denying_game_creation_blocks_every_way_of_making_one(app, logged_in):
     assert "create new games" in page and 'href="/games/new"' not in page and 'action="/games/import"' not in page
 
 
+def test_a_user_who_cant_create_games_can_still_run_a_finished_game_again(app, logged_in, tmp_path):
+    game_id = game_id_from(create_game(logged_in, seed_songs(app, logged_in, tmp_path, 12), grid_size=3, tickets=3))
+    host_post(logged_in, game_id, "start")
+    host_post(logged_in, game_id, "finish")
+    add_user(app, "helper", can_create_games=False)
+    helper, _ = sign_in(app, "helper", PASSWORD)
+    page = helper.get(f"/games/{game_id}").text
+    assert f'action="/games/{game_id}/rerun"' in page
+    response = helper.post(f"/games/{game_id}/rerun", data={"csrf_token": csrf_token(helper, f"/games/{game_id}")},
+                           follow_redirects=False)
+    assert response.status_code == 303 and response.headers["location"] != f"/games/{game_id}"
+
+
 def test_permissions_can_be_changed_later_and_existing_games_keep_working(app, logged_in, tmp_path):
     add_user(app, "maker")
     maker, _ = sign_in(app, "maker", PASSWORD)

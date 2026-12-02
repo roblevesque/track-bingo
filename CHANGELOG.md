@@ -4,6 +4,15 @@ The longer story behind each change. Commit messages stay short; the detail live
 Newest first. Earlier history is in `git log` and in PLAN.md.
 
 
+## 2026-12-02
+
+Notes from the second week of game nights.
+
+### Changed
+- **Run again** is open to every account. Before, it needed *Can create games*, so a helper without that permission
+  couldn't start next week's run of a finished game. Creating and importing new games still need the permission.
+
+
 ## 2026-12-01
 
 ### Added

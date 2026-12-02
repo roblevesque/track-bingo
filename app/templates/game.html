@@ -58,7 +58,7 @@
   <p><a class="button" href="/games/{{ game.id }}/run">{% if game.status == 'draft' %}Open host console{% else %}Back to host console{% endif %}</a></p>
 </section>
 
-{% if game.status == 'finished' and user.can_create_games %}
+{% if game.status == 'finished' %}
 <section class="card">
   <h2>Run this game again</h2>
   <p class="muted">Creates a new run with a new join code, the same songs and rounds, and fresh teams.
