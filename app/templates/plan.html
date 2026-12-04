@@ -59,7 +59,7 @@
     </table>
     {% else %}<p class="muted">Nothing left to get.</p>{% endif %}
     <h3>Upload songs for this plan</h3>
-    <form method="post" action="/library/upload" enctype="multipart/form-data" class="stack" data-upload>
+    <form method="post" action="/library/upload" enctype="multipart/form-data" class="stack" data-upload data-max-bytes="{{ max_upload_bytes }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="plan_id" value="{{ plan.id }}">
       <input type="file" name="files" accept=".mp3,.ogg,.oga,audio/mpeg,audio/ogg" multiple required>
@@ -70,6 +70,7 @@
       <div class="upload-progress" hidden>
         <progress max="100" value="0" aria-label="Upload progress"></progress>
         <p class="muted" data-upload-text role="status" aria-live="polite"></p>
+        <button type="button" class="secondary" data-upload-cancel hidden>Cancel upload</button>
       </div>
     </form>
     <p class="muted">You come back to this page afterwards, with the new songs matched to their lines.</p>

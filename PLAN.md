@@ -261,6 +261,8 @@ Low-tier additions: `Song.fun_fact`; `app/services/qr.py` (dependency-free QR en
 - [X] Cards that win the current round, called or not, on the console and the phone (`app/services/round_winners.py`)
 - [X] Cards kept for online players: left out of the PDF, the only cards handed to online teams (`game.online_cards`, `app/services/card_ranges.py`)
 - [X] Removed the unused `deploy/` scripts (the live install uses Docker Compose in Portainer)
+- [X] Uploads get past Cloudflare's 100 MB request limit: songs go one file per request, game imports in 16 MB pieces (`app/services/chunked.py`, `app/static/uploads.js`)
+- [X] Cancel for song uploads (and game imports): finished songs are kept, the one in flight is dropped, the page says what was added
 
 ### Administration
 - [X] Storage overview for administrators: data folder breakdown, free disk space, library facts (unused songs, exact duplicates, missing and leftover files) and per-game audio with what only that game uses (`/storage`, `app/services/storage.py`)

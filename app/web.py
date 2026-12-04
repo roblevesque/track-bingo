@@ -6,6 +6,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from app.security import get_csrf_token
+from app.services.chunked import CHUNK_BYTES
 from app.services.parsing import format_time_ms
 
 BASE_DIR = Path(__file__).parent
@@ -48,4 +49,7 @@ def render(request: Request, name: str, *, status_code: int = 200, **context):
     settings = request.app.state.settings
     context.setdefault("app_name", settings.app_name)
     context.setdefault("tagline", settings.tagline)
+    context.setdefault("max_upload_bytes", settings.max_upload_bytes)  # upload forms check sizes before sending
+    context.setdefault("max_import_bytes", settings.max_import_bytes)
+    context.setdefault("import_chunk_bytes", CHUNK_BYTES)
     return templates.TemplateResponse(request, name, context, status_code=status_code)

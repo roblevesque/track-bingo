@@ -1,4 +1,5 @@
 import { formatTime, parseTime } from "./clip_time.js";
+import { setupUploads } from "./uploads.js";
 // Small progressive enhancements. No build step: this file is served as-is.
 
 // Confirm before destructive form submits: <form data-confirm="Are you sure?">
@@ -297,72 +298,8 @@ document.addEventListener("click", (event) => {
   }
 });
 
-// Library upload: show real progress while the files travel, with something to read while you wait.
-const BAR_LINES = [
-  "Tuning the jukebox\u2026",
-  "Wiping down the bar\u2026",
-  "Polishing the mirror ball\u2026",
-  "Asking the drummer to count us in\u2026",
-  "Restocking the pretzels\u2026",
-  "Checking the songs are in tune\u2026",
-  "Pulling the pints, one track at a time\u2026",
-  "Sweeping up the dance floor\u2026",
-  "Last call for uploads\u2026",
-  "Sound check, one, two\u2026",
-];
-
-function setupUploadForm() {
-  const form = document.querySelector("form[data-upload]");
-  if (!form || !window.XMLHttpRequest || !window.FormData) return; // the plain form still works
-  const box = form.querySelector(".upload-progress");
-  const bar = box.querySelector("progress");
-  const text = box.querySelector("[data-upload-text]");
-  const button = form.querySelector("button[type=submit]");
-  let lines = null;
-
-  const megabytes = (n) => (n / (1024 * 1024)).toFixed(1);
-  const stop = () => { clearInterval(lines); lines = null; button.disabled = false; };
-
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const request = new XMLHttpRequest();
-    request.open("POST", form.action);
-    request.setRequestHeader("X-Requested-With", "xhr");
-    request.responseType = "json";
-    box.hidden = false;
-    bar.value = 0;
-    button.disabled = true;
-    let line = Math.floor(Math.random() * BAR_LINES.length);
-    let status = "";
-    const show = () => { text.textContent = status ? `${status} ${BAR_LINES[line]}` : BAR_LINES[line]; };
-    lines = setInterval(() => { line = (line + 1) % BAR_LINES.length; show(); }, 2500);
-    show();
-
-    request.upload.addEventListener("progress", (e) => {
-      if (!e.lengthComputable) return;
-      bar.value = Math.round((e.loaded / e.total) * 100);
-      status = `${bar.value}% (${megabytes(e.loaded)} of ${megabytes(e.total)} MB).`;
-      show();
-    });
-    request.upload.addEventListener("load", () => {
-      bar.removeAttribute("value"); // sent; the server is now reading each file's tags
-      status = "Uploaded. Filing the tracks away.";
-      show();
-    });
-    request.addEventListener("load", () => {
-      stop();
-      const target = request.response && request.response.redirect;
-      if (request.status >= 200 && request.status < 300 && target) window.location.href = target;
-      else { box.hidden = false; bar.value = 0; text.textContent = "The upload didn't go through. Reload the page and try again."; }
-    });
-    const failed = () => { stop(); bar.value = 0; text.textContent = "The upload was interrupted. Check your connection and try again."; };
-    request.addEventListener("error", failed);
-    request.addEventListener("abort", failed);
-    request.send(new FormData(form));
-  });
-}
-
-setupUploadForm();
+// Song uploads go one file per request and game imports in pieces, so no request outgrows a proxy's limit (uploads.js).
+setupUploads();
 
 // A dropdown of checkboxes: <details data-multi-select data-empty="..." data-many="..."><summary data-summary>…</summary>…</details>.
 // The closed dropdown names what is ticked (up to three, then a count). It closes on a click outside it or on Esc;

@@ -45,6 +45,10 @@ class Settings:
     def branding_dir(self) -> Path:
         return self.data_dir / "branding"
 
+    @property
+    def uploads_dir(self) -> Path:
+        return self.data_dir / "uploads"  # game imports arriving in pieces (see app/services/chunked.py)
+
     def ensure_dirs(self) -> None:
         self.clips_dir.mkdir(parents=True, exist_ok=True)
         self.branding_dir.mkdir(parents=True, exist_ok=True)

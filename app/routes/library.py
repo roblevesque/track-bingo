@@ -1,5 +1,6 @@
 """Song library: upload, search, edit metadata and play window, delete, stream audio."""
 
+import re
 from pathlib import Path
 from urllib.parse import quote
 
@@ -131,21 +132,51 @@ def set_default_clip_length(
     return _redirect("/library")
 
 
+UPLOAD_ID = re.compile(r"[0-9a-f]{16,64}")
+REPORT_KEY = "upload_report"  # the running tally of a file-by-file upload, kept in the session cookie
+REPORT_KEEP = 4  # messages kept per kind: only five messages show on a page anyway
+REPORT_TEXT = 160
+
+
+def _flash_report(request: Request, added: int, problems: list[str], problem_count: int,
+                  warnings: list[str], warning_count: int) -> None:
+    if added:
+        flash(request, f"Added {added} song{'s' if added != 1 else ''}.", "success")
+    for problem in problems[:REPORT_KEEP]:
+        flash(request, problem, "error")
+    if problem_count > REPORT_KEEP:
+        flash(request, f"{problem_count - REPORT_KEEP} more file(s) could not be added.", "error")
+    for warning in warnings[:REPORT_KEEP]:
+        flash(request, warning, "info")
+    if warning_count > REPORT_KEEP:
+        flash(request, f"{warning_count - REPORT_KEEP} more possible duplicates. See Find duplicates on the Library page.", "info")
+    elif warnings:
+        flash(request, "Added anyway. Use Find duplicates on the Library page to review or delete copies.", "info")
+
+
+def _upload_back(session: Session, plan_id: str) -> tuple[Plan | None, str]:
+    plan = session.get(Plan, int(plan_id)) if plan_id.strip().isdigit() else None  # an upload made from a saved plan
+    return plan, f"/planner/plans/{plan.id}" if plan else "/library"
+
+
 @router.post("/upload")
 async def upload(
     request: Request,
     files: list[UploadFile] = File(default=[]),
     tags: str = Form(""),
     plan_id: str = Form(""),
+    upload_id: str = Form(""),
     csrf_token: str = Form(""),
     user: User = Depends(require_user),
     session: Session = Depends(get_session),
 ):
+    """Add the chosen files. The page's script sends one file per request with an `upload_id` (so no request
+    outgrows a proxy's size limit, such as Cloudflare's 100 MB); those results are tallied in the session and
+    reported by /upload/finish. Without the script, the whole form arrives at once and is reported straight away."""
     check_csrf(request, csrf_token)
     settings = request.app.state.settings
-    plan = session.get(Plan, int(plan_id)) if plan_id.strip().isdigit() else None  # an upload made from a saved plan
+    plan, back = _upload_back(session, plan_id)
     upload_tags = normalize_tags(f"{tags},{plan.tag}" if plan and plan.tag else tags)  # applied to every song in this upload
-    back = f"/planner/plans/{plan.id}" if plan else "/library"
     added = 0
     problems: list[str] = []
     warnings: list[str] = []
@@ -191,21 +222,58 @@ async def upload(
         )
         added += 1
     session.commit()
-    if added:
-        flash(request, f"Added {added} song{'s' if added != 1 else ''}.", "success")
-    for problem in problems[:4]:
-        flash(request, problem, "error")
-    for warning in warnings[:4]:
-        flash(request, warning, "info")
-    if len(warnings) > 4:
-        flash(request, f"{len(warnings) - 4} more possible duplicates. See Find duplicates on the Library page.", "info")
-    elif warnings:
-        flash(request, "Added anyway. Use Find duplicates on the Library page to review or delete copies.", "info")
+    if UPLOAD_ID.fullmatch(upload_id):  # one file of several: add to the tally, report at the end
+        report = request.session.get(REPORT_KEY)
+        if not isinstance(report, dict) or report.get("id") != upload_id:
+            report = {"id": upload_id, "added": 0, "problems": [], "problem_count": 0, "warnings": [], "warning_count": 0}
+        report["added"] += added
+        for kind, items in (("problems", problems), ("warnings", warnings)):
+            report[kind] = (report[kind] + [item[:REPORT_TEXT] for item in items])[:REPORT_KEEP]
+            report[kind[:-1] + "_count"] += len(items)
+        request.session[REPORT_KEY] = report
+        return JSONResponse({"added": added, "problems": problems, "warnings": warnings})
+    _flash_report(request, added, problems, len(problems), warnings, len(warnings))
     if not added and not problems:
         flash(request, "Choose at least one file to upload.", "error")
     if request.headers.get("x-requested-with") == "xhr":  # the progress-bar upload; the messages above show on the next page
         return JSONResponse({"redirect": back})
     return _redirect(back)
+
+
+@router.post("/upload/finish")
+async def upload_finish(
+    request: Request,
+    upload_id: str = Form(""),
+    plan_id: str = Form(""),
+    not_sent: int = Form(0),
+    cancelled: bool = Form(False),
+    too_large: list[str] = Form(default=[]),
+    failed: list[str] = Form(default=[]),
+    unsure: list[str] = Form(default=[]),
+    csrf_token: str = Form(""),
+    user: User = Depends(require_user),
+    session: Session = Depends(get_session),
+):
+    """Report a file-by-file upload: what the server added (from the session tally) and what the page never sent."""
+    check_csrf(request, csrf_token)
+    _plan, back = _upload_back(session, plan_id)
+    report = request.session.pop(REPORT_KEY, None)
+    if not isinstance(report, dict) or report.get("id") != upload_id:
+        report = {"added": 0, "problems": [], "problem_count": 0, "warnings": [], "warning_count": 0}
+    if cancelled:
+        flash(request, "Upload cancelled. Songs that finished uploading before you cancelled were kept"
+                       + (f"; {not_sent} file(s) were not uploaded." if not_sent > 0 else "."), "info")
+    problems = list(report["problems"])
+    limit = request.app.state.settings.max_upload_bytes // (1024 * 1024)
+    problems += [f"{Path(name).name[:100]}: larger than {limit} MB" for name in too_large[:REPORT_KEEP]]
+    problems += [f"{Path(name).name[:100]}: the upload was interrupted. Try that file again." for name in failed[:REPORT_KEEP]]
+    problems += [f"{Path(name).name[:100]}: the connection dropped just after it was sent. Check the library before "
+                 "uploading it again." for name in unsure[:REPORT_KEEP]]
+    _flash_report(request, report["added"], problems, report["problem_count"] + len(too_large) + len(failed) + len(unsure),
+                  report["warnings"], report["warning_count"])
+    if not report["added"] and not problems and not cancelled:
+        flash(request, "Choose at least one file to upload.", "error")
+    return JSONResponse({"redirect": back})
 
 
 def _form_values(song: Song) -> dict[str, str]:

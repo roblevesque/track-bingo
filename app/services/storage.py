@@ -16,7 +16,7 @@ from sqlmodel import Session, func, select
 from app.models import Claim, Game, GameSong, Plan, Song, Team, Ticket, User
 
 DB_NAMES = ("bingo.db3", "bingo.db3-wal", "bingo.db3-shm")
-KNOWN = {*DB_NAMES, "clips", "branding", "secret_key"}
+KNOWN = {*DB_NAMES, "clips", "branding", "uploads", "secret_key"}
 
 
 def human_size(size: int | float) -> str:
@@ -157,12 +157,13 @@ def storage_report(session: Session, data_dir: Path) -> StorageReport:
                 other_items.append((entry.name + ("/" if entry.is_dir() else ""), tree_size(entry)))
     except FileNotFoundError:
         pass
-    other_bytes = sum(size for _n, size in other_items) + files_in(data_dir).get("secret_key", 0)
+    other_bytes = (sum(size for _n, size in other_items) + files_in(data_dir).get("secret_key", 0)
+                   + tree_size(data_dir / "uploads"))
     parts = [
         Part("audio", "Song clips", audio_bytes, f"{len(clip_sizes)} audio file{'' if len(clip_sizes) == 1 else 's'}"),
         Part("database", "Database", db_bytes, "games, cards, teams, song details, plans and accounts"),
         Part("logos", "Ticket logos", logo_bytes, "from the Branding page"),
-        Part("other", "Other files", other_bytes, "the session key and anything else in the data folder"),
+        Part("other", "Other files", other_bytes, "the session key, game imports still arriving and anything else in the data folder"),
     ]
     try:
         disk = shutil.disk_usage(data_dir)

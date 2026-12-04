@@ -4,6 +4,32 @@ The longer story behind each change. Commit messages stay short; the detail live
 Newest first. Earlier history is in `git log` and in PLAN.md.
 
 
+## 2026-12-04
+
+Cloudflare's free plan refuses any request over 100 MB, which broke big song uploads and game imports.
+
+### Added
+- **Cancel upload** on the Library and plan pages. A song still being sent is dropped (the server never gets it
+  whole, so it isn't added); a song already sent is allowed to finish; nothing after it is sent. The page then
+  reports what was added, plus how many files weren't uploaded. Leaving the page mid-upload asks first.
+- **Cancel import** on the Games page: stops sending and deletes what arrived.
+
+### Changed
+- Song uploads go **one file per request** instead of all at once, so no request is bigger than one song
+  (`MUSICBINGO_MAX_UPLOAD_MB`, 50 MB by default). The server keeps a tally in the session and
+  `POST /library/upload/finish` turns it into the usual messages: one summary, not one per file. Files over the size
+  limit are skipped before sending and named in the report. A file whose connection drops while it is still being
+  sent is retried (up to three tries); one that drops after it was fully sent isn't, since it may have been added,
+  and the report says to check the library. The form still works as before without JavaScript.
+- Game imports go in **16 MB pieces** (`POST /games/import/chunk`, then `/games/import/finish`; `/games/import/discard`
+  on cancel), collected in `data/uploads/` (`app/services/chunked.py`). Each piece says where it starts, so a
+  piece resent after a lost reply is noticed rather than written twice, and the upload carries on from where the
+  server is. Pieces of abandoned uploads are deleted after 12 hours. The old one-request import still works
+  without JavaScript.
+- The upload code moved from `app.js` to its own module, `uploads.js`.
+- The Storage page counts `data/uploads/` under *Other files*.
+
+
 ## 2026-12-02
 
 Notes from the second week of game nights.

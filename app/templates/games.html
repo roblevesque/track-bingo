@@ -9,13 +9,22 @@
 {% if user.can_create_games %}
 <section class="card">
   <h2>Import a game</h2>
-  <form method="post" action="/games/import" enctype="multipart/form-data" class="row">
+  <form method="post" action="/games/import" enctype="multipart/form-data" class="stack" data-chunked-import
+        data-max-bytes="{{ max_import_bytes }}" data-chunk-bytes="{{ import_chunk_bytes }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <input type="file" name="bundle" accept=".zip,application/zip" required>
-    <button type="submit">Import</button>
+    <div class="row">
+      <input type="file" name="bundle" accept=".zip,application/zip" required>
+      <button type="submit">Import</button>
+    </div>
+    <div class="upload-progress" hidden>
+      <progress max="100" value="0" aria-label="Import progress"></progress>
+      <p class="muted" data-upload-text role="status" aria-live="polite"></p>
+      <button type="button" class="secondary" data-upload-cancel hidden>Cancel import</button>
+    </div>
   </form>
   <p class="muted">Choose a <code>.musicbingo.zip</code> file exported from any {{ app_name }} install. You get a new
-    game with a new join code and the same cards; songs already in your library are reused.</p>
+    game with a new join code and the same cards; songs already in your library are reused. Large files are sent in
+    pieces, so they get past upload limits such as Cloudflare's 100 MB.</p>
 </section>
 {% endif %}
 <section class="card">

@@ -1,5 +1,6 @@
 """Export a game to one file, and import one."""
 
+import asyncio
 import os
 import re
 import tempfile
@@ -7,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from sqlmodel import Session, select
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
@@ -18,6 +19,7 @@ from app.models import Game, GameSong, Round, Song, Ticket, User
 from app.routes.games import _new_code, owned_game
 from app.security import check_csrf
 from app.services.patterns import ShapeDef, shapes_to_json
+from app.services.chunked import ChunkError, TotalTooLarge, WrongOffset, append_chunk, current_size, part_path, sweep
 from app.services.clips import InvalidAudio, UploadTooLarge, new_stored_name, probe, save_upload
 from app.services.gameio import (
     BundleError, BundleReader, GameBundle, RoundEntry, SongEntry, TicketEntry, sha256_file, write_bundle,
@@ -209,6 +211,22 @@ def import_page():
     return _redirect("/games")  # the upload form lives on the games list
 
 
+async def _import_file(request: Request, session: Session, user: User, path: Path) -> str:
+    """Turn a bundle on disk into a game, flash the outcome and say where to go next. Leaves the file in place."""
+    try:
+        result = await run_in_threadpool(perform_import, session, request.app.state.settings, user, path)
+    except (BundleError, ImportProblem) as exc:
+        flash(request, f"Import failed: {exc}", "error")
+        return "/games"
+    flash(
+        request,
+        f"Game imported with a new join code. {result.new_songs} song(s) added to your library, "
+        f"{result.reused_songs} already there.",
+        "success",
+    )
+    return f"/games/{result.game_id}"
+
+
 @router.post("/import")
 async def import_game(
     request: Request,
@@ -217,6 +235,8 @@ async def import_game(
     user: User = Depends(require_game_creator),
     session: Session = Depends(get_session),
 ):
+    """The whole file in one request: the form without its script. Behind Cloudflare's free plan this only works
+    for files under 100 MB; the page's script uses the piece-by-piece routes below instead."""
     check_csrf(request, csrf_token)
     settings = request.app.state.settings
     handle, name = tempfile.mkstemp(prefix="import-", suffix=".zip")
@@ -228,17 +248,91 @@ async def import_game(
         except UploadTooLarge:
             flash(request, f"That file is larger than the {settings.max_import_bytes // (1024 * 1024)} MB limit.", "error")
             return _redirect("/games")
-        try:
-            result = await run_in_threadpool(perform_import, session, settings, user, path)
-        except (BundleError, ImportProblem) as exc:
-            flash(request, f"Import failed: {exc}", "error")
-            return _redirect("/games")
+        return _redirect(await _import_file(request, session, user, path))
     finally:
         path.unlink(missing_ok=True)
-    flash(
-        request,
-        f"Game imported with a new join code. {result.new_songs} song(s) added to your library, "
-        f"{result.reused_songs} already there.",
-        "success",
-    )
-    return _redirect(f"/games/{result.game_id}")
+
+
+_piece_locks: dict[Path, asyncio.Lock] = {}  # one piece at a time per upload, even if the page retries early
+
+
+def _error(message: str, status: int, **extra) -> JSONResponse:
+    return JSONResponse({"error": message, **extra}, status_code=status)
+
+
+@router.post("/import/chunk")
+async def import_chunk(
+    request: Request,
+    upload_id: str = Form(""),
+    offset: int = Form(...),
+    total: int = Form(...),
+    chunk: UploadFile = File(...),
+    csrf_token: str = Form(""),
+    user: User = Depends(require_game_creator),
+):
+    """One piece of a game bundle. Replies with the size received so far; 409 with that size if the piece doesn't
+    follow on (the page then carries on from there)."""
+    check_csrf(request, csrf_token)
+    settings = request.app.state.settings
+    try:
+        path = part_path(settings.uploads_dir, user.id, upload_id)
+    except ChunkError as exc:
+        return _error(str(exc), 400)
+    if offset == 0:
+        await run_in_threadpool(sweep, settings.uploads_dir)
+    lock = _piece_locks.setdefault(path, asyncio.Lock())
+    async with lock:
+        try:
+            size = await run_in_threadpool(append_chunk, path, offset, total, chunk.file, settings.max_import_bytes)
+        except WrongOffset as exc:
+            return _error(str(exc), 409, size=exc.size)
+        except ChunkError as exc:
+            path.unlink(missing_ok=True)
+            _piece_locks.pop(path, None)
+            return _error(str(exc), 413 if isinstance(exc, TotalTooLarge) else 400)
+    return {"size": size}
+
+
+@router.post("/import/finish")
+async def import_finish(
+    request: Request,
+    upload_id: str = Form(""),
+    total: int = Form(...),
+    csrf_token: str = Form(""),
+    user: User = Depends(require_game_creator),
+    session: Session = Depends(get_session),
+):
+    """Every piece has arrived: import the bundle, then delete the part file whatever happened."""
+    check_csrf(request, csrf_token)
+    try:
+        path = part_path(request.app.state.settings.uploads_dir, user.id, upload_id)
+    except ChunkError as exc:
+        return _error(str(exc), 400)
+    try:
+        if current_size(path) != total or total <= 0:
+            flash(request, "Import failed: the file didn't arrive complete. Try again.", "error")
+            return {"redirect": "/games"}
+        return {"redirect": await _import_file(request, session, user, path)}
+    finally:
+        path.unlink(missing_ok=True)
+        _piece_locks.pop(path, None)
+
+
+@router.post("/import/discard")
+async def import_discard(
+    request: Request,
+    upload_id: str = Form(""),
+    csrf_token: str = Form(""),
+    user: User = Depends(require_game_creator),
+):
+    """The import was cancelled: delete what arrived of it."""
+    check_csrf(request, csrf_token)
+    try:
+        path = part_path(request.app.state.settings.uploads_dir, user.id, upload_id)
+    except ChunkError as exc:
+        return _error(str(exc), 400)
+    lock = _piece_locks.setdefault(path, asyncio.Lock())
+    async with lock:  # wait for a piece that is being written
+        path.unlink(missing_ok=True)
+    _piece_locks.pop(path, None)
+    return {"ok": True}

@@ -12,7 +12,9 @@ Inspired by [asrashley/music-bingo](https://github.com/asrashley/music-bingo). S
 - **Song library:** upload MP3 or Ogg clips, edit title, artist and tags (optionally written back into
   the file's own tags), and set a start and end point for each clip. Trimming is non-destructive: the
   file is never re-encoded and no ffmpeg is needed. You can tag a whole upload at once, and a progress
-  bar shows how it is going. On a song's edit page a live readout shows how far into the clip the player is,
+  bar shows how it is going. The files go up one at a time, so a big batch gets past a proxy's upload limit
+  (Cloudflare's free plan refuses any single request over 100 MB). **Cancel upload** stops cleanly: songs that
+  finished uploading are kept, the one still being sent is dropped, and the page then says what was added. On a song's edit page a live readout shows how far into the clip the player is,
   and capturing one end of the clip fills in the other end from a default clip length.
 - **Cards, not tickets:** the printable sheets and player screens are called cards everywhere. Old
   `/games/…/tickets/…` and `tickets.pdf` addresses redirect to the new `cards` ones, so bookmarks still work.
@@ -354,7 +356,9 @@ browser's view of the request through.
 - Pass the original `Host` header, and send `X-Forwarded-For` and `X-Forwarded-Proto`.
 - Not buffer responses: live updates are Server-Sent Events, and a buffering proxy stalls them.
 - Allow large request bodies: song clips and game files can be tens of megabytes, and nginx's default
-  limit (1 MB) rejects them.
+  limit (1 MB) rejects them. The pages send songs one file per request and game files in 16 MB pieces, so
+  the proxy needs to allow a little over `MUSICBINGO_MAX_UPLOAD_MB` (50 MB by default) per request, not the
+  whole import size. That is why uploads work behind Cloudflare, whose free plan stops at 100 MB per request.
 
 **What to set on the app**
 
@@ -492,6 +496,11 @@ with a new join code and the same cards. If the file was exported without audio 
 missing from the library, the import stops with a message and creates nothing. Files are validated
 strictly, so a damaged or hostile file is refused.
 
+The page sends the file in 16 MB pieces (`app/services/chunked.py`), so a game file with audio gets past a proxy's
+upload limit such as Cloudflare's 100 MB, and a dropped connection only resends the piece it interrupted. The pieces
+collect in `data/uploads/` and are deleted once the import is done or cancelled (**Cancel import**); pieces of an
+abandoned upload are deleted after 12 hours. The whole-file limit is still `MUSICBINGO_MAX_IMPORT_MB`.
+
 ## Game night checklist
 
 Before:
@@ -553,6 +562,7 @@ app/
     series.py        runs of the same game
     permissions.py   account rules
     storage.py       disk use, overall and per game (read-only)
+    chunked.py       large uploads arriving in pieces (game imports)
     effects.py       the list of sound effects offered in the console
     remote.py        pairing codes, command checking, the phone's view of the game, clip position reports
     qr.py            QR code encoder (SVG) for the phone remote
@@ -575,7 +585,7 @@ app/
     plans.py         saved plans as a live checklist
   templates/         Jinja pages
   static/            styles.css, plain ES modules (app, play, console, live, playback, branding, remote,
-                     suggest, clip_time, footer_md, play_order, card_view, loudness, measure), effects/ (the built-in WAV sounds)
+                     suggest, clip_time, footer_md, play_order, card_view, loudness, measure, uploads), effects/ (the built-in WAV sounds)
 scripts/              generate_effects.py (made the first synthesised sounds; kept for reference)
 tests/
 Dockerfile, compose.yaml, .dockerignore
@@ -594,7 +604,7 @@ Dockerfile, compose.yaml, .dockerignore
 ## Deployment notes
 
 - Behind a reverse proxy, set the request body limit at least as high as
-  `MUSICBINGO_MAX_UPLOAD_MB`, and cap it so unauthenticated clients cannot send huge bodies.
+  `MUSICBINGO_MAX_UPLOAD_MB` (game imports arrive in 16 MB pieces, so they need no more), and cap it so unauthenticated clients cannot send huge bodies.
 - Run it in Docker with the included `Dockerfile` and `compose.yaml` (see above).
 - See [Behind a reverse proxy](#behind-a-reverse-proxy) for working nginx and Caddy settings.
 - There is no login rate limiting yet; put the app behind something that provides it if it is exposed

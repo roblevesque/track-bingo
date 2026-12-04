@@ -14,7 +14,7 @@
 
 <section class="card">
   <h2>Add clips</h2>
-  <form method="post" action="/library/upload" enctype="multipart/form-data" class="stack" data-upload>
+  <form method="post" action="/library/upload" enctype="multipart/form-data" class="stack" data-upload data-max-bytes="{{ max_upload_bytes }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="file" name="files" accept=".mp3,.ogg,.oga,audio/mpeg,audio/ogg" multiple required>
     <label>Tags for these songs <span class="muted">(optional, comma separated, e.g. 80s, rock; added to every file in this upload)</span>
@@ -24,6 +24,7 @@
     <div class="upload-progress" hidden>
       <progress max="100" value="0" aria-label="Upload progress"></progress>
       <p class="muted" data-upload-text role="status" aria-live="polite"></p>
+      <button type="button" class="secondary" data-upload-cancel hidden>Cancel upload</button>
     </div>
   </form>
   <p class="muted">MP3 or Ogg. Title and artist are read from the file's tags when present. Songs that look like ones
