@@ -68,9 +68,14 @@ Inspired by [asrashley/music-bingo](https://github.com/asrashley/music-bingo). S
   `${GAME.NAME}` and `${GAME.DATE}` still work. Long lines wrap on the card and the card reserves only as many lines as
   the footer uses. If you supply your own font for other alphabets, italic prints upright.
 - **Duplicate warnings:** when you upload a song that is the same file as one already in the library, or looks like
-  the same song (same title and artist, ignoring capitals, accents, brackets such as "(Remastered)" and a leading
-  "The"), it is still added but you get a warning naming the existing song. *Find duplicates* on the Library page
-  (`/library/duplicates`) lists groups of copies with Edit and Delete buttons (songs in a game can't be deleted).
+  the same song, it is still added but you get a warning naming the existing song. Renaming a song on its edit page
+  so it looks like another gives the same warning. "Looks like the same song" means nearly the same title by nearly
+  the same artist, ignoring capitals, accents, brackets such as "(Remastered)", a leading "The" and numbers written as
+  words or digits ("10" or "Ten"). Titles of 16 letters or more may differ by a typo or so ("Ten Thousand Fists in the
+  Air" and "10 Thousand Fist in the Air" match); shorter ones must be nearly identical, since "Love Me Do" and "Love
+  Me Too" are different songs. *Find duplicates* on the Library page (`/library/duplicates`) lists groups of copies
+  with Edit and Delete buttons (songs in a game can't be deleted). **Not duplicates** on a group stops those songs
+  being suggested together again; the marked pairs are listed at the bottom of the page, each with **Undo**.
 - **Merge duplicates:** on *Find duplicates*, pick the copy to **Keep** (the one already used in the most games is
   preselected) and press *Merge*. Tags are combined; a missing artist, note or play window is filled in from a copy;
   every game, printed card, play order and saved plan that used a copy now points at the kept song; the copies and
@@ -581,6 +586,7 @@ app/
     paging.py        splitting long lists into pages
     settings_store.py site-wide settings (default clip length)
     duplicates.py    spotting copies of a song
+    not_duplicates.py pairs of songs marked as not copies of each other
     merge.py         merging copies into one song
     sheets.py        reading pasted, CSV and .xlsx playlist sheets; the templates
     planner.py       matching sheet rows against the library

@@ -209,3 +209,18 @@ class Plan(SQLModel, table=True):
     game_id: int | None = None  # the game made from the plan, if any
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
+
+
+class NotDuplicate(SQLModel, table=True):
+    """Two songs someone marked as *not* copies of each other on the Find duplicates page, so they aren't suggested
+    again. Stored once per pair, smaller id first. Rows go when either song is deleted; a merge moves them to the
+    kept song."""
+
+    __tablename__ = "not_duplicate"
+    __table_args__ = (UniqueConstraint("song_a", "song_b"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    song_a: int = Field(foreign_key="song.id", index=True)
+    song_b: int = Field(foreign_key="song.id", index=True)
+    marked_by: int | None = Field(default=None, foreign_key="user.id")
+    created_at: datetime = Field(default_factory=utcnow)

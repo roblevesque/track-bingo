@@ -48,3 +48,43 @@ def test_groups_list_identical_files_first_and_do_not_repeat_songs():
     groups = duplicate_groups(library)
     assert [(g.kind, [e.id for e in g.entries]) for g in groups] == [(SAME_FILE, [1, 2]), (SAME_SONG, [3, 4])]
     assert duplicate_groups([]) == []
+
+
+def test_numbers_as_words_or_digits_and_a_typo_in_a_long_title_still_match():
+    library = [Entry(1, "Ten Thousand Fists in the Air", "Disturbed", "a")]
+    for title in ("10 Thousand Fist in the Air", "Ten Thousand Fist in the Air", "10 Thousand Fists in the Air"):
+        found = find_duplicate(title, "Disturbed", "zzz", library)
+        assert found and found[0] == SAME_SONG, title
+    assert find_duplicate("Lose Yourself", "Eminem", "", [Entry(1, "Lose Yourself (feat. Nobody)", "Eminem")])
+    assert find_duplicate("Love Potion No 9", "The Searchers", "", [Entry(1, "Love Potion No Nine", "Searchers")])
+
+
+def test_short_titles_stay_strict():
+    library = [Entry(1, "Love Me Do", "The Beatles", "a")]
+    assert find_duplicate("Love Me Too", "The Beatles", "z", library) is None
+    assert find_duplicate("Help", "The Beatles", "z", [Entry(2, "Help!", "Beatles")])  # punctuation only
+    assert find_duplicate("Yellow", "Coldplay", "z", [Entry(2, "Hello", "Adele")]) is None
+
+
+def test_groups_catch_close_titles_and_typos_in_artists():
+    library = [
+        Entry(1, "Ten Thousand Fists in the Air", "Disturbed", "a"),
+        Entry(2, "10 Thousand Fist in the Air", "Disturbd", "b"),
+        Entry(3, "Love Me Do", "The Beatles", "c"),
+        Entry(4, "Love Me Too", "Beatles", "d"),
+    ]
+    assert [(g.kind, [e.id for e in g.entries]) for g in duplicate_groups(library)] == [(SAME_SONG, [1, 2])]
+
+
+def test_pairs_marked_as_not_duplicates_are_left_apart():
+    library = [Entry(1, "Waterloo", "ABBA", "a"), Entry(2, "Waterloo", "ABBA", "b"), Entry(3, "Vogue", "Madonna", "c"),
+               Entry(4, "Vogue", "Madonna", "c")]
+    assert duplicate_groups(library, {(1, 2), (3, 4)}) == []  # even an identical file can be marked
+    three = library[:2] + [Entry(5, "waterloo", "abba", "e")]
+    groups = duplicate_groups(three, {(1, 2)})
+    assert [[e.id for e in g.entries] for g in groups] == [[1, 2, 5]]  # still joined through the third copy
+
+
+def test_a_mixed_group_is_not_called_an_identical_file():
+    library = [Entry(1, "Waterloo", "ABBA", "a"), Entry(2, "Waterloo", "ABBA", "a"), Entry(3, "Waterloo", "Abba", "b")]
+    assert [g.kind for g in duplicate_groups(library)] == [SAME_SONG]

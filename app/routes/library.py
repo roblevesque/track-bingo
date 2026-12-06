@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.db import get_session
 from app.deps import require_user
-from app.models import Game, GameSong, Plan, Song, Ticket, User, utcnow
+from app.models import Game, GameSong, NotDuplicate, Plan, Song, Ticket, User, utcnow
 from app.security import check_csrf
 from app.services.clips import (
     ALLOWED_TYPES,
@@ -24,7 +24,8 @@ from app.services.clips import (
     save_upload,
     write_tags,
 )
-from app.services.duplicates import SAME_FILE, Entry, describe, duplicate_groups, find_duplicate
+from app.services.duplicates import SAME_FILE, Entry, describe, duplicate_groups, find_duplicate, pair
+from app.services import not_duplicates
 from app.services.merge import Info, blocking_games, choose_keeper, merged_values, remap_choices, remap_ids
 from app.services.gameio import sha256_file
 from app.services.loudness import describe as describe_volume, parse_adjust, parse_loudness, playback_gain_db, window_key
@@ -395,6 +396,7 @@ async def edit_submit(
 
     if write_tags_to_file:
         song.sha256 = ""  # the file's bytes changed; the checksum is refreshed when next needed
+    renamed = (title, artist) != (song.title, song.artist)
     song.title, song.artist = title, artist
     song.tags = normalize_tags(tags)
     song.start_ms, song.end_ms = start_ms, end_ms
@@ -405,6 +407,14 @@ async def edit_submit(
     session.add(song)
     session.commit()
     flash(request, f"Saved \u201c{song.title}\u201d.", "success")
+    if renamed:  # a new name can make it look like a song already in the library
+        ignored = not_duplicates.ignored_pairs(session)
+        others = [Entry(i, t, a) for i, t, a in session.exec(select(Song.id, Song.title, Song.artist).where(Song.id != song.id)).all()
+                  if pair(i, song.id) not in ignored]
+        found = find_duplicate(title, artist, "", others)
+        if found:
+            flash(request, f"This song {describe(*found)}, which is already in the library. "
+                           "See Find duplicates on the Library page to merge them, or to mark them as not duplicates.", "info")
     return _redirect(_library_url(q, song.id, page))
 
 
@@ -482,6 +492,7 @@ def _merge_songs(request: Request, session: Session, user: User, ids: list[int],
     keeper.start_ms, keeper.end_ms = values["start_ms"], values["end_ms"]
     keeper.updated_at = utcnow()
     session.add(keeper)
+    not_duplicates.remap(session, mapping)  # pairs marked as not duplicates now belong to the kept song
     files = [_clip_path(request, o) for o in others]
     for song in others:
         session.delete(song)
@@ -499,7 +510,7 @@ def duplicates_page(request: Request, user: User = Depends(require_user), sessio
     pools = _pools(session)
     used = {sid: n for sid, n in session.exec(select(GameSong.song_id, func.count()).group_by(GameSong.song_id)).all()}
     groups = []
-    for g in duplicate_groups(entries):
+    for g in duplicate_groups(entries, not_duplicates.ignored_pairs(session)):
         members = [songs[e.id] for e in g.entries]
         keeper = choose_keeper(_infos(members, pools))
         problem = _merge_problem(session, user, members, pools)
@@ -509,7 +520,42 @@ def duplicates_page(request: Request, user: User = Depends(require_user), sessio
         groups.append({"kind": g.kind, "songs": members, "keeper": keeper, "problem": problem,
                        "tags": _combined(members, keeper, pools)["tags"]})
     mergeable_files = sum(1 for g in groups if g["kind"] == SAME_FILE and not g["problem"])
-    return render(request, "duplicates.html", user=user, groups=groups, used=used, mergeable_files=mergeable_files)
+    marked = [(row, songs.get(row.song_a), songs.get(row.song_b))
+              for row in session.exec(select(NotDuplicate).order_by(NotDuplicate.created_at.desc())).all()]
+    return render(request, "duplicates.html", user=user, groups=groups, used=used, mergeable_files=mergeable_files,
+                  marked=[m for m in marked if m[1] and m[2]])
+
+
+@router.post("/duplicates/not-duplicates")
+async def mark_not_duplicates(request: Request, user: User = Depends(require_user), session: Session = Depends(get_session)):
+    """The songs of a group aren't copies of each other: stop suggesting them. Anyone can do this, and undo it."""
+    form = await request.form()
+    check_csrf(request, str(form.get("csrf_token", "")))
+    try:
+        ids = sorted({int(v) for v in form.getlist("ids")})
+    except ValueError:
+        ids = []
+    found = set(session.exec(select(Song.id).where(Song.id.in_(ids))).all()) if ids else set()
+    if len(ids) < 2 or found != set(ids):
+        flash(request, "Those songs couldn't be found. Reload the page and try again.", "error")
+        return _redirect("/library/duplicates")
+    not_duplicates.mark(session, ids, user.id)
+    session.commit()
+    flash(request, f"Marked {len(ids)} songs as not duplicates. They won't be suggested together again; "
+                   "you can undo this at the bottom of the page.", "success")
+    return _redirect("/library/duplicates")
+
+
+@router.post("/duplicates/not-duplicates/{row_id}/undo")
+def undo_not_duplicates(request: Request, row_id: int, csrf_token: str = Form(""), user: User = Depends(require_user),
+                        session: Session = Depends(get_session)):
+    check_csrf(request, csrf_token)
+    row = session.get(NotDuplicate, row_id)
+    if row is not None:
+        session.delete(row)
+        session.commit()
+        flash(request, "Those two songs can be suggested as duplicates again.", "success")
+    return _redirect("/library/duplicates")
 
 
 @router.post("/duplicates/merge")
@@ -536,7 +582,7 @@ async def merge_all_identical(request: Request, user: User = Depends(require_use
     songs = {s.id: s for s in session.exec(select(Song)).all()}
     entries = [Entry(s.id, s.title, s.artist, s.sha256) for s in songs.values()]
     merged = skipped = 0
-    for group in duplicate_groups(entries):
+    for group in duplicate_groups(entries, not_duplicates.ignored_pairs(session)):
         if group.kind != SAME_FILE:
             continue
         pools = _pools(session)
@@ -579,6 +625,7 @@ def delete_song(
         flash(request, f"Can't delete \u201c{song.title}\u201d: it is in the song pool of {names}. Delete those games first.", "error")
         return _redirect(target)
     _clip_path(request, song).unlink(missing_ok=True)
+    not_duplicates.forget(session, [song.id])
     session.delete(song)
     session.commit()
     flash(request, "Song deleted.", "success")

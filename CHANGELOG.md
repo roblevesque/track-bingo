@@ -7,11 +7,27 @@ Newest first. Earlier history is in `git log` and in PLAN.md.
 ## 2026-12-06
 
 ### Added
+- **Not duplicates** on each group on *Find duplicates*: the songs in it are never suggested together again. The
+  marked pairs are listed (folded) at the bottom of the page, each with **Undo**. Anyone can mark or undo; nothing
+  is deleted. Stored in a new table, `not_duplicate`, created automatically. Deleting a song drops its pairs, and
+  merging moves them to the kept song. *Merge all identical files* also leaves marked pairs alone.
+- Renaming a song on its edit page so it looks like another song in the library now gives the duplicate warning.
 - On a song's edit page, **Fill in the end** beside the start's *Use current position* and **Fill in the start**
   beside the end's. Each works the other end out again from the time typed in its box and the clip length,
   replacing what the other box holds, even a time you typed and even with *Fill in the other end automatically*
   ticked off. A blank start counts as the beginning and a blank end as the end of the track; an unreadable time
   or a missing clip length is pointed out on the box instead.
+
+### Changed
+- **Looser duplicate spotting**, for uploads, renames and *Find duplicates*:
+  - Numbers written as words or digits count as the same ("10" = "ten", "1st" = "first").
+  - Titles of 16 letters or more may differ by a typo or so (86% alike instead of 92%), so "Ten Thousand Fists in
+    the Air" and "10 Thousand Fist in the Air" now match. Short titles stay strict.
+  - *Find duplicates* used to group only exact matches (after ignoring capitals, brackets and so on); it now uses
+    the same close matching as the upload warning, including a typo in the artist. It compares titles only between
+    close artists, so a 3,000-song library takes about a tenth of a second.
+  - A group that mixes identical files with a renamed copy is shown as *Looks like the same song* (it used to say
+    *Same title and artist*), so *Merge all identical files* doesn't touch it.
 
 
 ## 2026-12-04
