@@ -36,12 +36,14 @@
         <input id="start" name="start" value="{{ form.start }}" autocomplete="off" spellcheck="false">
       </label>
       <button type="button" data-capture="start">Use current position</button>
+      <button type="button" class="secondary" data-fill-from="start" title="Work out the end from the start typed here and the clip length below, replacing what is there">Fill in the end</button>
     </div>
     <div class="row">
       <label>End <span class="muted">(blank = to the end)</span>
         <input id="end" name="end" value="{{ form.end }}" autocomplete="off" spellcheck="false">
       </label>
       <button type="button" data-capture="end">Use current position</button>
+      <button type="button" class="secondary" data-fill-from="end" title="Work out the start from the end typed here and the clip length below, replacing what is there">Fill in the start</button>
     </div>
     <p><button type="button" id="preview">Preview play window</button></p>
 
@@ -64,7 +66,8 @@
       </label>
     </div>
     <p class="muted">Capturing a start sets the end that many seconds later; capturing an end sets the start that many
-      seconds earlier. The length box is for this visit only; the default is set on the Library page. The tick box is
+      seconds earlier. <strong>Fill in the end</strong> (or <strong>start</strong>) does the same from the time typed in the
+      box, replacing whatever the other box holds, even with the tick box off. The length box is for this visit only; the default is set on the Library page. The tick box is
       remembered for this song.</p>
 
     <fieldset class="volume">

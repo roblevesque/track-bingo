@@ -4,6 +4,16 @@ The longer story behind each change. Commit messages stay short; the detail live
 Newest first. Earlier history is in `git log` and in PLAN.md.
 
 
+## 2026-12-06
+
+### Added
+- On a song's edit page, **Fill in the end** beside the start's *Use current position* and **Fill in the start**
+  beside the end's. Each works the other end out again from the time typed in its box and the clip length,
+  replacing what the other box holds, even a time you typed and even with *Fill in the other end automatically*
+  ticked off. A blank start counts as the beginning and a blank end as the end of the track; an unreadable time
+  or a missing clip length is pointed out on the box instead.
+
+
 ## 2026-12-04
 
 Cloudflare's free plan refuses any request over 100 MB, which broke big song uploads and game imports.

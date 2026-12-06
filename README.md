@@ -15,7 +15,9 @@ Inspired by [asrashley/music-bingo](https://github.com/asrashley/music-bingo). S
   bar shows how it is going. The files go up one at a time, so a big batch gets past a proxy's upload limit
   (Cloudflare's free plan refuses any single request over 100 MB). **Cancel upload** stops cleanly: songs that
   finished uploading are kept, the one still being sent is dropped, and the page then says what was added. On a song's edit page a live readout shows how far into the clip the player is,
-  and capturing one end of the clip fills in the other end from a default clip length.
+  and capturing one end of the clip fills in the other end from a default clip length. **Fill in the end** (next to
+  the start) and **Fill in the start** (next to the end) work the other end out again from the time typed in the box,
+  replacing what is there.
 - **Cards, not tickets:** the printable sheets and player screens are called cards everywhere. Old
   `/games/…/tickets/…` and `tickets.pdf` addresses redirect to the new `cards` ones, so bookmarks still work.
 - **Games:** pick a song pool, a grid size (N×N, default 5×5) and a number of cards. Cards are

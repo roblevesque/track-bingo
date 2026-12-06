@@ -263,6 +263,7 @@ Low-tier additions: `Song.fun_fact`; `app/services/qr.py` (dependency-free QR en
 - [X] Removed the unused `deploy/` scripts (the live install uses Docker Compose in Portainer)
 - [X] Uploads get past Cloudflare's 100 MB request limit: songs go one file per request, game imports in 16 MB pieces (`app/services/chunked.py`, `app/static/uploads.js`)
 - [X] Cancel for song uploads (and game imports): finished songs are kept, the one in flight is dropped, the page says what was added
+- [X] Clip editor: **Fill in the end / start** buttons beside each *Use current position*, to work the other end out again from the typed time
 
 ### Administration
 - [X] Storage overview for administrators: data folder breakdown, free disk space, library facts (unused songs, exact duplicates, missing and leftover files) and per-game audio with what only that game uses (`/storage`, `app/services/storage.py`)

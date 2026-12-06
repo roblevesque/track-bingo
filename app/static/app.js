@@ -86,9 +86,9 @@ function setupClipEditor() {
   // Setting one end (by capturing it or typing it) fills in the other end a clip-length away, kept
   // inside the track. A value filled in this way is marked data-auto, so it is replaced when the first end
   // changes again but a value you typed yourself is never overwritten.
-  function fillOther(isStart, seconds, overwrite) {
+  function fillOther(isStart, seconds, overwrite, forced = false) {
     const length = Number(lengthInput?.value);
-    if (!autoFill?.checked || !Number.isFinite(length) || length <= 0 || !Number.isFinite(seconds)) return;
+    if ((!forced && !autoFill?.checked) || !Number.isFinite(length) || length <= 0 || !Number.isFinite(seconds)) return;
     const other = isStart ? endInput : startInput;
     if (!overwrite && other.value.trim() !== "" && other.dataset.auto !== "1") return;
     if (isStart) {
@@ -108,6 +108,31 @@ function setupClipEditor() {
       target.value = format(here);
       delete target.dataset.auto;
       fillOther(isStart, here, true);
+      showPosition();
+    });
+  });
+
+  // "Fill in the end/start": work the other end out again from the typed time, replacing it even if you typed it
+  // and even with the tick box off. A blank start means the beginning; a blank end means the end of the track.
+  document.querySelectorAll("[data-fill-from]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const isStart = button.dataset.fillFrom === "start";
+      const input = isStart ? startInput : endInput;
+      const length = Number(lengthInput?.value);
+      const blank = input.value.trim() === "";
+      const seconds = blank ? (isStart ? 0 : duration > 0 ? duration : null) : parse(input.value);
+      let problem = "", target = input;
+      if (seconds === null) problem = blank ? "Type an end time first." : "Type a time such as 1:05 or 65.";
+      else if (!Number.isFinite(length) || length <= 0) { problem = "Set a clip length first."; target = lengthInput; }
+      input.setCustomValidity("");
+      lengthInput?.setCustomValidity("");
+      if (problem) {
+        target.setCustomValidity(problem);
+        target.reportValidity();
+        target.addEventListener("input", () => target.setCustomValidity(""), { once: true });
+        return;
+      }
+      fillOther(isStart, seconds, true, true);
       showPosition();
     });
   });

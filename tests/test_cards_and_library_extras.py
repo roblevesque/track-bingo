@@ -70,6 +70,7 @@ def test_the_edit_page_has_the_position_readout_and_the_auto_fill_controls(app, 
     page = logged_in.get(f"/library/{song.id}/edit").text
     assert 'id="position"' in page and 'id="auto-fill"' in page and 'id="clip-length"' in page
     assert 'name="auto_fill"' in page and "checked" in page  # on by default
+    assert 'data-fill-from="start"' in page and 'data-fill-from="end"' in page  # work the other end out again
 
 
 def test_auto_fill_is_remembered_per_song(app, logged_in, tmp_path):
